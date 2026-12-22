@@ -1,0 +1,919 @@
+{
+  "answers": "2783ff5332df0290c2c1950d71edc392954bcadd",
+  "answers_l3": "e68822078866327aedac46ba92909ef11b98c56a",
+  "cases": [
+    {
+      "case": "rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torrent/latest"
+        }
+      ]
+    },
+    {
+      "case": "keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "hello world"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v2/torrent/search?query=hello+world"
+        }
+      ]
+    },
+    {
+      "case": "punctuation",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "Hello, World! (2024) - Ünïcode & more's"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v2/torrent/search?query=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s"
+        }
+      ]
+    },
+    {
+      "case": "limit",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "50"
+        ],
+        [
+          "offset",
+          "0"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v2/torrent/search?query=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-child",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "5070"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v2/torrent/search?query=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "5000"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v2/torrent/search?query=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-child-of-mapped-parent",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "2040"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "cat-custom",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "121599"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v2/torrent/search?query=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-two-reversed",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "8000,5070"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v2/torrent/search?query=x"
+        }
+      ]
+    },
+    {
+      "case": "cat-unmapped",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "6000"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-episode",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-episode-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v2/torrent/search?query=The+Show+S01E02"
+        }
+      ]
+    },
+    {
+      "case": "tv-season",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "3"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v2/torrent/search?query=The+Show+S03"
+        }
+      ]
+    },
+    {
+      "case": "tv-daily",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "Daily Show"
+        ],
+        [
+          "season",
+          "2024"
+        ],
+        [
+          "ep",
+          "01/15"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v2/torrent/search?query=Daily+Show+2024.01.15"
+        }
+      ]
+    },
+    {
+      "case": "tv-ids-only",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "tvdbid",
+          "121361"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "tv-rss",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torrent/latest"
+        }
+      ]
+    },
+    {
+      "case": "tv-partial-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "imdbid",
+          "tt0944947"
+        ],
+        [
+          "tvmazeid",
+          "82"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-ids",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "imdbid",
+          "0133093"
+        ],
+        [
+          "tmdbid",
+          "603"
+        ],
+        [
+          "year",
+          "1999"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "The Matrix"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v2/torrent/search?query=The+Matrix"
+        }
+      ]
+    },
+    {
+      "case": "movie-year",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "year",
+          "1999"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "movie-genre",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "genre",
+          "Action"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "music-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "music"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "artist",
+          "An Artist"
+        ],
+        [
+          "album",
+          "An Album"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "music-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "music"
+        ],
+        [
+          "q",
+          "x"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v2/torrent/search?query=x"
+        }
+      ]
+    },
+    {
+      "case": "book-keyword",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "author",
+          "An Author"
+        ],
+        [
+          "title",
+          "A Title"
+        ]
+      ],
+      "status": 200,
+      "upstream": []
+    },
+    {
+      "case": "book-q",
+      "error": null,
+      "items": 0,
+      "params": [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "q",
+          "x"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/v2/torrent/search?query=x"
+        }
+      ]
+    },
+    {
+      "asked": 1797895677,
+      "case": "l3-rss",
+      "error": null,
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>A generated description, row 0</description>\n      <guid>magnet:?xt=urn:btih:9E3779B99E3779B99E3779B99E3779B99E3779B9&amp;dn=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP&amp;tr=http%3a%2f%2ftracker.opentrackr.org%3a1337%2fannounce&amp;tr=udp%3a%2f%2ftracker.auctor.tv%3a6969%2fannounce&amp;tr=udp%3a%2f%2fopentracker.i2p.rocks%3a6969%2fannounce&amp;tr=https%3a%2f%2fopentracker.i2p.rocks%3a443%2fannounce&amp;tr=udp%3a%2f%2fopen.demonii.com%3a1337%2fannounce&amp;tr=udp%3a%2f%2ftracker.openbittorrent.com%3a6969%2fannounce&amp;tr=http%3a%2f%2ftracker.openbittorrent.com%3a80%2fannounce&amp;tr=udp%3a%2f%2fopen.stealth.si%3a80%2fannounce&amp;tr=udp%3a%2f%2ftracker.torrent.eu.org%3a451%2fannounce&amp;tr=udp%3a%2f%2ftracker.moeking.me%3a6969%2fannounce&amp;tr=udp%3a%2f%2fexplodie.org%3a6969%2fannounce&amp;tr=udp%3a%2f%2fexodus.desync.com%3a6969%2fannounce&amp;tr=udp%3a%2f%2fuploads.gamecoast.net%3a6969%2fannounce&amp;tr=udp%3a%2f%2ftracker1.bt.moack.co.kr%3a80%2fannounce&amp;tr=udp%3a%2f%2ftracker.tiny-vps.com%3a6969%2fannounce&amp;tr=udp%3a%2f%2ftracker.theoks.net%3a6969%2fannounce&amp;tr=udp%3a%2f%2ftracker.skyts.net%3a6969%2fannounce&amp;tr=udp%3a%2f%2ftracker-udp.gbitt.info%3a80%2fannounce&amp;tr=udp%3a%2f%2fopen.tracker.ink%3a6969%2fannounce&amp;tr=udp%3a%2f%2fmovies.zsw.ca%3a6969%2fannounce</guid>\n      <prowlarrindexer id=\"48\" type=\"public\">corpus bangumi-moe</prowlarrindexer>\n      <comments>http://127.10.9.149:18100/</comments>\n      <pubDate>Wed, 15 Jul 2026 22:30:05 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/48/download?apikey={APIKEY}&amp;link=TmNYRTBQd0tGdEV3NFppT3h5dmRDSSsvNStKWDVsSHNtMmRyTWdEblIzU1Q4NEprWHRVcXh3SVlaTG96bTBROWhSWitQUHFQR0RqUzdzcmdCSHdvNjM4ckZTV1dNRjNMeCtpWUR0NjRwQ2pPWUFFZmdwWWpPNG5zS25iSTZVajA3d3ZUd1FtdC9aaUYveURDL3JEY0JwTC9qS2ZTTExqSUVLcDB4ZjRKdmgyV2o2RXJOcFVnUlVyOGVidU9zbmQ3ZWVNcUpIenB2U0MvbWE2Nkh1bnQ0RitramxSRnczSk9UUThMUHpMbk1TSEk0cFlpRlRpcEZlTDhabjhjKzF5QUFDaUd1TTZIdXZwM3MxUk0zY29CRVFTb3JURjNlL2gvRWI0ckl6cEMrSzRJaWlBRmZ3ZEo4ZEpjM3dJaTZQc25yMFdZbENjQ2pjbGh2NTRVcXVsRW90d1dFVit0d2pIUkRGZ1BxUFIxNWFJV3gyWW8wZWhHNTZwSWJoNjNzZkdnOXNxQ3ZaUHJWOWVCZmRuV245TEQrSGMxdlZUYW1pelh4YWFlc1NHT1E3S2phME5hMWVRVWlBbVRjOWRCVXJQcFAzcm44bHhzYURaM2FsZjJ6M3Z1QUFPWTVtb3J1U2VYTW1qZDk0c3hnaTkyZ2Q1RUxhb3FhTUs5SWhTU2RHZGtLWDhtNndETGJxRXNCWDN1WVE2dzhnRXdIbWlkRDNhV3FKN3dOVXRYSVI4ZVl2YkUyUVhJLzhSSnNxTkxWVWRCQk45NVh6cU12QURhTmNsNTVHblV2QTQyOGRLMG12UC9zT3l3Ti9nQjBwWFpzY29YYXBXSThiZmlDUjJMTVlRakROWG44WDlLQlc4UTB6ZUZXQWs2Sm9YaDNHWnlGUWFqeVNsU1N1L1BPZXNvNHhZZU5rOXI1eDJ3NVd6L1V2ck9DZnV4OWI0WHpjS2d1dkFWNjY2NXFXdHlVZmpxU2plUVZBT1ZsY2VxM2htL3crYTdDZ1ZJS1dtUE1ZTlR0S0pVKzBhWFc0WlU0NFk5UW5wbXFTdSttb0ZDdm44R0tXNkNkSzUvVVc2c1lqUFk4WGc2NXVBMDdpQzFSWFhQdWt3dnhZeEU0a1ZQTkF4RmlXdkloenFzOUpsREFuRGk3ZkhyVC85aisvRWZ2aGxBSTFCY05hN1JuQytiaUJkTEovaWszM2d5Ni8xalhLM3M3UlpNeDNmZTRYWkw4T0psQi9rcUxXN1JNSkp6Y3kxVVl6Vy9TS0pDN0R4TnF0NXN1cTNYNllGN0Mzb0s3cXNrSUhPOENhMk5NOHhmSVNpd2FveU9ZWjdHbGN1YnNQd1dhSzJPMEl2YlRwRjdlbWlwTEdLbW1BVGR0RVpld3RiRmJyVnF3Qjd2VUFlM3ZrV1JReUZwSFJZVDVrc3RmdzlRWlUydUx2TWk0L0NyS2c2aWZpWHJqaHY3R1JwSXoxMFl1YmpGKzQxeE45RzhkeVNoa2RYQXdCajRPaE51bDk3T1FXRGVlN2tiWDcwNVpzbTZiWGgvR05DeDNCcDQ1VzBPdHlNbG9YS0E2cnZtU3RFQnVUd3QvTmJXT1RDMW1PK3BTUzlEV0VKaXF2Q1VUMVI2Wk9CYW02MnJSdDZYWloyWENjYjJjd1V6Q1lqTW1DMlVGejgzaG9uUjFIQW9HQitXYVo3R0hHaEZ6ZWVtN1lzVnlUcVVKYzZVUVpxazhrUUVwejF2eGp1anp6bndNMVJqVHQ0WTdyU1hhZHJXR1NFNlZqNUFROVhHVXEzbXNjdWxaQTVvN210K3dSeVB0L25Sd0Y5NUFwMnVQTllQYk5OU3dBYWEzczdsRGszdm1LQ25HYWFSVVVsK3lOMThVRy96RnNLZUtvNytwUXpwbFQwWEduM3M1Tm9HWGtxMEFxSDZEelhtaDBjTmlOeVM5Rm9YRzFiSU02Z1UzcUs2UGtJdnhqUTJSUWNEek54cUU3MWp0bWRuYmtZNE9EbjVybVY5TURGV01qNzNMaDJxbllMMm1YdWlCb0pJNEx4WFpYK29XdmE2RWh0QVc4Nm5wdXo0K05NczNGSVNSOXRHM2k1U2NvdHJJcWRxMHFzR3R6cz0&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>5070</category>\n      <category>121599</category>\n      <enclosure url=\"http://127.0.0.1:9696/48/download?apikey={APIKEY}&amp;link=TmNYRTBQd0tGdEV3NFppT3h5dmRDSSsvNStKWDVsSHNtMmRyTWdEblIzU1Q4NEprWHRVcXh3SVlaTG96bTBROWhSWitQUHFQR0RqUzdzcmdCSHdvNjM4ckZTV1dNRjNMeCtpWUR0NjRwQ2pPWUFFZmdwWWpPNG5zS25iSTZVajA3d3ZUd1FtdC9aaUYveURDL3JEY0JwTC9qS2ZTTExqSUVLcDB4ZjRKdmgyV2o2RXJOcFVnUlVyOGVidU9zbmQ3ZWVNcUpIenB2U0MvbWE2Nkh1bnQ0RitramxSRnczSk9UUThMUHpMbk1TSEk0cFlpRlRpcEZlTDhabjhjKzF5QUFDaUd1TTZIdXZwM3MxUk0zY29CRVFTb3JURjNlL2gvRWI0ckl6cEMrSzRJaWlBRmZ3ZEo4ZEpjM3dJaTZQc25yMFdZbENjQ2pjbGh2NTRVcXVsRW90d1dFVit0d2pIUkRGZ1BxUFIxNWFJV3gyWW8wZWhHNTZwSWJoNjNzZkdnOXNxQ3ZaUHJWOWVCZmRuV245TEQrSGMxdlZUYW1pelh4YWFlc1NHT1E3S2phME5hMWVRVWlBbVRjOWRCVXJQcFAzcm44bHhzYURaM2FsZjJ6M3Z1QUFPWTVtb3J1U2VYTW1qZDk0c3hnaTkyZ2Q1RUxhb3FhTUs5SWhTU2RHZGtLWDhtNndETGJxRXNCWDN1WVE2dzhnRXdIbWlkRDNhV3FKN3dOVXRYSVI4ZVl2YkUyUVhJLzhSSnNxTkxWVWRCQk45NVh6cU12QURhTmNsNTVHblV2QTQyOGRLMG12UC9zT3l3Ti9nQjBwWFpzY29YYXBXSThiZmlDUjJMTVlRakROWG44WDlLQlc4UTB6ZUZXQWs2Sm9YaDNHWnlGUWFqeVNsU1N1L1BPZXNvNHhZZU5rOXI1eDJ3NVd6L1V2ck9DZnV4OWI0WHpjS2d1dkFWNjY2NXFXdHlVZmpxU2plUVZBT1ZsY2VxM2htL3crYTdDZ1ZJS1dtUE1ZTlR0S0pVKzBhWFc0WlU0NFk5UW5wbXFTdSttb0ZDdm44R0tXNkNkSzUvVVc2c1lqUFk4WGc2NXVBMDdpQzFSWFhQdWt3dnhZeEU0a1ZQTkF4RmlXdkloenFzOUpsREFuRGk3ZkhyVC85aisvRWZ2aGxBSTFCY05hN1JuQytiaUJkTEovaWszM2d5Ni8xalhLM3M3UlpNeDNmZTRYWkw4T0psQi9rcUxXN1JNSkp6Y3kxVVl6Vy9TS0pDN0R4TnF0NXN1cTNYNllGN0Mzb0s3cXNrSUhPOENhMk5NOHhmSVNpd2FveU9ZWjdHbGN1YnNQd1dhSzJPMEl2YlRwRjdlbWlwTEdLbW1BVGR0RVpld3RiRmJyVnF3Qjd2VUFlM3ZrV1JReUZwSFJZVDVrc3RmdzlRWlUydUx2TWk0L0NyS2c2aWZpWHJqaHY3R1JwSXoxMFl1YmpGKzQxeE45RzhkeVNoa2RYQXdCajRPaE51bDk3T1FXRGVlN2tiWDcwNVpzbTZiWGgvR05DeDNCcDQ1VzBPdHlNbG9YS0E2cnZtU3RFQnVUd3QvTmJXT1RDMW1PK3BTUzlEV0VKaXF2Q1VUMVI2Wk9CYW02MnJSdDZYWloyWENjYjJjd1V6Q1lqTW1DMlVGejgzaG9uUjFIQW9HQitXYVo3R0hHaEZ6ZWVtN1lzVnlUcVVKYzZVUVpxazhrUUVwejF2eGp1anp6bndNMVJqVHQ0WTdyU1hhZHJXR1NFNlZqNUFROVhHVXEzbXNjdWxaQTVvN210K3dSeVB0L25Sd0Y5NUFwMnVQTllQYk5OU3dBYWEzczdsRGszdm1LQ25HYWFSVVVsK3lOMThVRy96RnNLZUtvNytwUXpwbFQwWEduM3M1Tm9HWGtxMEFxSDZEelhtaDBjTmlOeVM5Rm9YRzFiSU02Z1UzcUs2UGtJdnhqUTJSUWNEek54cUU3MWp0bWRuYmtZNE9EbjVybVY5TURGV01qNzNMaDJxbllMMm1YdWlCb0pJNEx4WFpYK29XdmE2RWh0QVc4Nm5wdXo0K05NczNGSVNSOXRHM2k1U2NvdHJJcWRxMHFzR3R6cz0&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5070\" />\n      <torznab:attr name=\"category\" value=\"121599\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"grabs\" value=\"5\" />\n      <torznab:attr name=\"peers\" value=\"12\" />\n      <torznab:attr name=\"infohash\" value=\"9e3779b99e3779b99e3779b99e3779b99e3779b9\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>A generated description, row 1</description>\n      <guid>magnet:?xt=urn:btih:3C6EF3723C6EF3723C6EF3723C6EF3723C6EF372&amp;dn=A%20Movie%20(1999)%202160p%20UHD%20BluRay%20x265%20HDR&amp;tr=http%3a%2f%2ftracker.opentrackr.org%3a1337%2fannounce&amp;tr=udp%3a%2f%2ftracker.auctor.tv%3a6969%2fannounce&amp;tr=udp%3a%2f%2fopentracker.i2p.rocks%3a6969%2fannounce&amp;tr=https%3a%2f%2fopentracker.i2p.rocks%3a443%2fannounce&amp;tr=udp%3a%2f%2fopen.demonii.com%3a1337%2fannounce&amp;tr=udp%3a%2f%2ftracker.openbittorrent.com%3a6969%2fannounce&amp;tr=http%3a%2f%2ftracker.openbittorrent.com%3a80%2fannounce&amp;tr=udp%3a%2f%2fopen.stealth.si%3a80%2fannounce&amp;tr=udp%3a%2f%2ftracker.torrent.eu.org%3a451%2fannounce&amp;tr=udp%3a%2f%2ftracker.moeking.me%3a6969%2fannounce&amp;tr=udp%3a%2f%2fexplodie.org%3a6969%2fannounce&amp;tr=udp%3a%2f%2fexodus.desync.com%3a6969%2fannounce&amp;tr=udp%3a%2f%2fuploads.gamecoast.net%3a6969%2fannounce&amp;tr=udp%3a%2f%2ftracker1.bt.moack.co.kr%3a80%2fannounce&amp;tr=udp%3a%2f%2ftracker.tiny-vps.com%3a6969%2fannounce&amp;tr=udp%3a%2f%2ftracker.theoks.net%3a6969%2fannounce&amp;tr=udp%3a%2f%2ftracker.skyts.net%3a6969%2fannounce&amp;tr=udp%3a%2f%2ftracker-udp.gbitt.info%3a80%2fannounce&amp;tr=udp%3a%2f%2fopen.tracker.ink%3a6969%2fannounce&amp;tr=udp%3a%2f%2fmovies.zsw.ca%3a6969%2fannounce</guid>\n      <prowlarrindexer id=\"48\" type=\"public\">corpus bangumi-moe</prowlarrindexer>\n      <comments>http://127.10.9.149:18100/</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:09 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/48/download?apikey={APIKEY}&amp;link=ckR5a2lYdVNVYUZpcHVPdDEyaUduWUowQStkTHhPUTlhUzBPSFNnbnBzcXFlWmlhcGU4L0VmUXA2Y0w1V2VMVDhqbFJyZWE3NnppeEIwdTFTT1VzVm1lRCtFS2hGTURwdEFGaHlaTklxdTNpcm12YVBhV3BkTFBSb3J5bnhTN1VJdk51Q3ZaT0ZCTE5sMms3UE5xM0RMc2JZMnNZQXJUZDd5ZmxWQlk0NUwwS0N0SXROUks3VlN1TjMxbDFqNDFvRXBTVHN2eGNydG9aQjJZNjFYbXh6M1NneHcwc3dja3VjR0NwSHpnT1h4RTEvcWhsOXhsVjJDQ3E5ckVHRnhMTE9NdzNTY1pWWXNQdFZ1UXlvMVBzdzNzOVk3Vkc5aUpCWUJRNGlieDhmalp1OHhPVnlOMVdJdTZRdDhudXhxSlgyejNNcXJyanBYS1FKdUJZMUlvdjBIUGZzbG9TSFNzUjdqWTdDZmMrYmtHclRLZVE4RFlBc0dBcnM5aWVRd2lqRzhJNkdQTGd1b25oaTE5dllqZ0Nob2F1U01MZGFWU0RiSXRQYUVnRzJ3SFpyK01pcWQvNWhMOFl1czVjaUJoR1BWdHJFeUY4ZTVGeUdlWjc5em5hdUNJdnQ5UVNuSytqTlZSU2RFdGpuczJkMWNDOWhSVWs1MC80cytjNmk4M2RoSTYzQ29CblhvT1RMNzNqWTBmVnFOYk9zNmsrWUpBd1V6d0t2blQ0R2lsUTZ2M1lObm03NmVadlFobzRRQ1VkZUNvUlplVnB2NStDVjRuN3puNVM2M2FZa2dMQ2N0YVZQTVh2YkU4KzNMcENsN0VpcUJySklhU3JJUDBZNEYrQ0tqRjVLVk1kUTYza0tlN2FtSkNoa0FTV2FuUVNPRXBSYncwWTJWYWo1Sjk3K2JOenplWHNaK2RkNCthNWVmVlJlZzdzTTk1V0NYbS84ZnppcElkbi9yb0M1TklrRUxWR3VKeCtRNEVoM3pMbWJJZlBCaHdNdGVzK3hHSVBDMFNXZHpXcHdVR0xUUXR4QTIyelJ4SFJMSTlNMndqRmVuSS8wRXA3V1pBYWZxS3RSdVdBbEtpbnFHdzl0dWI2N3hmeEZlOFpJcUR6MnVheGluTkVFaHhzZ1lrcTlrMjJjM0dBQVp0Rm9hVFI0YlVzR29GUVdqOGphbzhSVDhXZkdTWGFVWmw4cDBaQzd0S1c2eDBrWGx6b2d3MUgvbWtNZE80dUpqWUI0S2lITkhsb0lLM2hpUDJ0MzV0cVpuVWczTUVmK2twS1B4MnQrTERkQ1RoZ2ZMUHBNdGxSeDNnSm9LeUF0eEtybVJyRlB0MnczM3laelZyc25qQXpiVGFMOHQ4MmVub2Q1TmtweW5seE04MnN4aTJhN0hsWUtab2VsdVJtZDl1OThUT25pNkZPSzBQM1cyb0RNRWI3SHRwT3JBTUNIZnZGTWJvamxJRHAzd0lST0xLM2RRclhwTnFwZ3lZeUthQzRSTFpYOVVrb1hEMmRSTmJ5dHNQejU5b0tCbkJXZ2Q2TWZ5S2lwa0dsaXpDcTRVNGphRzByU0o5bXdVVkt3S1hza2JONWNqdVp4NDJNbUp6c3N3ZFRaK2ROVlVwRVJCRFl0WTNoMHhydzZiaTI5NFhhT2kvcU1Sek1aL3E5NENCSjJzbkcwNjhsMWsvT0VIUzhZT0UvUXptclBMV1RpZ1lmMjV0ZVIra3gweUNkd25pbk9JSHd5UUxLTnZxcGtYNXRZN1lEbU8yZTROekFJZ3pXOVZUTE5UeFl4OGdJNGdveWFLeGZnZGtCcGNNby9hdmdDZTNGcjBvOHZhN29UMWxCSGtqMWg5MWw2TFRnWUZEbmJjVGFDMDZ5UEdJOHRHbXBrY1prd1pqVmI5aVFHWml2ckt0T3ZZQVB3MW13RmZVYStHTmVDbzJ6Z3VmL2lKUk9uMGxLTDd4c2FDTGhQa1gxVWhSMTlmdGhPOVdKS2VtT1QvR0hMd1BrR2VBcEI5MzZSTFJxYjJwR3RDcHBhUTJYYlVCWmVselZBMzRxT284cTFiK2FqQVFhaTRwbC8yQzFLbXlOOUNjd2huQ0djcGU1V3FjSXdPaz0&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>5070</category>\n      <category>152717</category>\n      <enclosure url=\"http://127.0.0.1:9696/48/download?apikey={APIKEY}&amp;link=ckR5a2lYdVNVYUZpcHVPdDEyaUduWUowQStkTHhPUTlhUzBPSFNnbnBzcXFlWmlhcGU4L0VmUXA2Y0w1V2VMVDhqbFJyZWE3NnppeEIwdTFTT1VzVm1lRCtFS2hGTURwdEFGaHlaTklxdTNpcm12YVBhV3BkTFBSb3J5bnhTN1VJdk51Q3ZaT0ZCTE5sMms3UE5xM0RMc2JZMnNZQXJUZDd5ZmxWQlk0NUwwS0N0SXROUks3VlN1TjMxbDFqNDFvRXBTVHN2eGNydG9aQjJZNjFYbXh6M1NneHcwc3dja3VjR0NwSHpnT1h4RTEvcWhsOXhsVjJDQ3E5ckVHRnhMTE9NdzNTY1pWWXNQdFZ1UXlvMVBzdzNzOVk3Vkc5aUpCWUJRNGlieDhmalp1OHhPVnlOMVdJdTZRdDhudXhxSlgyejNNcXJyanBYS1FKdUJZMUlvdjBIUGZzbG9TSFNzUjdqWTdDZmMrYmtHclRLZVE4RFlBc0dBcnM5aWVRd2lqRzhJNkdQTGd1b25oaTE5dllqZ0Nob2F1U01MZGFWU0RiSXRQYUVnRzJ3SFpyK01pcWQvNWhMOFl1czVjaUJoR1BWdHJFeUY4ZTVGeUdlWjc5em5hdUNJdnQ5UVNuSytqTlZSU2RFdGpuczJkMWNDOWhSVWs1MC80cytjNmk4M2RoSTYzQ29CblhvT1RMNzNqWTBmVnFOYk9zNmsrWUpBd1V6d0t2blQ0R2lsUTZ2M1lObm03NmVadlFobzRRQ1VkZUNvUlplVnB2NStDVjRuN3puNVM2M2FZa2dMQ2N0YVZQTVh2YkU4KzNMcENsN0VpcUJySklhU3JJUDBZNEYrQ0tqRjVLVk1kUTYza0tlN2FtSkNoa0FTV2FuUVNPRXBSYncwWTJWYWo1Sjk3K2JOenplWHNaK2RkNCthNWVmVlJlZzdzTTk1V0NYbS84ZnppcElkbi9yb0M1TklrRUxWR3VKeCtRNEVoM3pMbWJJZlBCaHdNdGVzK3hHSVBDMFNXZHpXcHdVR0xUUXR4QTIyelJ4SFJMSTlNMndqRmVuSS8wRXA3V1pBYWZxS3RSdVdBbEtpbnFHdzl0dWI2N3hmeEZlOFpJcUR6MnVheGluTkVFaHhzZ1lrcTlrMjJjM0dBQVp0Rm9hVFI0YlVzR29GUVdqOGphbzhSVDhXZkdTWGFVWmw4cDBaQzd0S1c2eDBrWGx6b2d3MUgvbWtNZE80dUpqWUI0S2lITkhsb0lLM2hpUDJ0MzV0cVpuVWczTUVmK2twS1B4MnQrTERkQ1RoZ2ZMUHBNdGxSeDNnSm9LeUF0eEtybVJyRlB0MnczM3laelZyc25qQXpiVGFMOHQ4MmVub2Q1TmtweW5seE04MnN4aTJhN0hsWUtab2VsdVJtZDl1OThUT25pNkZPSzBQM1cyb0RNRWI3SHRwT3JBTUNIZnZGTWJvamxJRHAzd0lST0xLM2RRclhwTnFwZ3lZeUthQzRSTFpYOVVrb1hEMmRSTmJ5dHNQejU5b0tCbkJXZ2Q2TWZ5S2lwa0dsaXpDcTRVNGphRzByU0o5bXdVVkt3S1hza2JONWNqdVp4NDJNbUp6c3N3ZFRaK2ROVlVwRVJCRFl0WTNoMHhydzZiaTI5NFhhT2kvcU1Sek1aL3E5NENCSjJzbkcwNjhsMWsvT0VIUzhZT0UvUXptclBMV1RpZ1lmMjV0ZVIra3gweUNkd25pbk9JSHd5UUxLTnZxcGtYNXRZN1lEbU8yZTROekFJZ3pXOVZUTE5UeFl4OGdJNGdveWFLeGZnZGtCcGNNby9hdmdDZTNGcjBvOHZhN29UMWxCSGtqMWg5MWw2TFRnWUZEbmJjVGFDMDZ5UEdJOHRHbXBrY1prd1pqVmI5aVFHWml2ckt0T3ZZQVB3MW13RmZVYStHTmVDbzJ6Z3VmL2lKUk9uMGxLTDd4c2FDTGhQa1gxVWhSMTlmdGhPOVdKS2VtT1QvR0hMd1BrR2VBcEI5MzZSTFJxYjJwR3RDcHBhUTJYYlVCWmVselZBMzRxT284cTFiK2FqQVFhaTRwbC8yQzFLbXlOOUNjd2huQ0djcGU1V3FjSXdPaz0&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"5070\" />\n      <torznab:attr name=\"category\" value=\"152717\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"345\" />\n      <torznab:attr name=\"infohash\" value=\"3c6ef3723c6ef3723c6ef3723c6ef3723c6ef372\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>A generated description, row 2</description>\n      <guid>magnet:?xt=urn:btih:DAA66D2BDAA66D2BDAA66D2BDAA66D2BDAA66D2B&amp;dn=Artist%20Name%20-%20Album%20Title%20(2024)%20%5bFLAC%2024-96%5d&amp;tr=http%3a%2f%2ftracker.opentrackr.org%3a1337%2fannounce&amp;tr=udp%3a%2f%2ftracker.auctor.tv%3a6969%2fannounce&amp;tr=udp%3a%2f%2fopentracker.i2p.rocks%3a6969%2fannounce&amp;tr=https%3a%2f%2fopentracker.i2p.rocks%3a443%2fannounce&amp;tr=udp%3a%2f%2fopen.demonii.com%3a1337%2fannounce&amp;tr=udp%3a%2f%2ftracker.openbittorrent.com%3a6969%2fannounce&amp;tr=http%3a%2f%2ftracker.openbittorrent.com%3a80%2fannounce&amp;tr=udp%3a%2f%2fopen.stealth.si%3a80%2fannounce&amp;tr=udp%3a%2f%2ftracker.torrent.eu.org%3a451%2fannounce&amp;tr=udp%3a%2f%2ftracker.moeking.me%3a6969%2fannounce&amp;tr=udp%3a%2f%2fexplodie.org%3a6969%2fannounce&amp;tr=udp%3a%2f%2fexodus.desync.com%3a6969%2fannounce&amp;tr=udp%3a%2f%2fuploads.gamecoast.net%3a6969%2fannounce&amp;tr=udp%3a%2f%2ftracker1.bt.moack.co.kr%3a80%2fannounce&amp;tr=udp%3a%2f%2ftracker.tiny-vps.com%3a6969%2fannounce&amp;tr=udp%3a%2f%2ftracker.theoks.net%3a6969%2fannounce&amp;tr=udp%3a%2f%2ftracker.skyts.net%3a6969%2fannounce&amp;tr=udp%3a%2f%2ftracker-udp.gbitt.info%3a80%2fannounce&amp;tr=udp%3a%2f%2fopen.tracker.ink%3a6969%2fannounce&amp;tr=udp%3a%2f%2fmovies.zsw.ca%3a6969%2fannounce</guid>\n      <prowlarrindexer id=\"48\" type=\"public\">corpus bangumi-moe</prowlarrindexer>\n      <comments>http://127.10.9.149:18100/</comments>\n      <pubDate>Tue, 10 Nov 2026 23:59:59 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/48/download?apikey={APIKEY}&amp;link=WWoyQmk2aEtTckJjZEZTTkFSVDFYRllLVWtRbHZNOVJyck9CdjlvR1FFRE1DRWN5UlVUakxVMzFkYkJXMGk0NTR0UUFRVUoyWmo4R2NCcmVEYkhCcW11bUZkbmFheWlwVnMvenlwSHJMTGNuc2tNMUJlaXN3VTk0UGgxajF5WGZ2WEVTQWVuS0Z0amxtbFRBSmtSOEpyL0grYUlPMUgvNG9qcVBka1dGTTdnOWJpcG9wUmZsbkR5dmR1Q094LzFQOW1TMDN4dUkxSUJnejA1R3g3YWU2UE4rTzFybGNjcUlsazFrWEhJazdzKzVacmhFUzNXTi9mUU5wYU96ak45K0JlTWVvODJORnBFRE8zVFZ6SnViaUkwckV3My84V1VZT3B3bjVYb0RkOWwrQkxWYm1DMGQ2RUpIMlpXSmp1NU1QZ2hzbUhKVFl2S3h6MEpudnBSMVpQZzViT1l4REd5QWFvaThYc0xnWWJqdzFsNTZEOEZqOTlCMGttd1J4R0ExZDh4WDZWSDlzZTdIVUZhY3llMk1MbkZac0s1OEJ2MWExTjZueDdaTWlXNFhmNFRSdXRkTW1iTGhXOEViaWZMMmpTR2tocitlSVVOaitCYkVEZGZaNEJoQUFFWkNSV2owMkRMQk5NQkZIZWtybnl6OWV6ME1UOElEMEtGOHp6QzlNQVJ4QjllQXQ0ZDR0dURRa3RtTHRBK1dtb2ppWGF0bWw1ZzBjS1gwYVgxRXphZ0dlN3pLNFovTUdzcFA5cG1jWmhCQzl6akVPZDRYblNaRjAzcGxCK2IxK3c5WXI1WEJkbkVnR0c5YmUvbkt6Nnh5ZWhBMTNmTW13RW5KM21jZW5vc2oxUTFKU3Z5V0prZ3NnWW0yZ24zMHpWZTYwMllaUmZnMGtUbzA3TWpnWjBaVjlwVXhyMFBZOGFickVlbjFQbXdBTDduc3JDUUtZMnRRSTlnaElHbzdheVF6YWxJbDQyWmtSZk9ZNFRodTNmcTAzdEFGWWtTUWw3UUNiQUhOalJ6UElTTEVjV0N5d0Y3bXhseWFaMys0L3J3cVQ1c2x1dm9MS2M3M0ZtcHh1WkZuT2RHY294aXFPSGdjVDdaQ1daR20wMVFNT3RkL1ZoZ1VCK1B3eXJWM0ZmU2xRL2RzUUp2UkFCNnlzWVhKaXhUOGszckMwZnFXQUcxS0pqTkQ1QmloOExZT1MwZ2FQN2pMWDdqU2FvNHcwRnZBZklnSE15VlBSa0VzUHl3RmhvbWN3QnU4L3lsUUVnUEphd2w2SXJGMHRVSXJUQjQ4eEttbVhKV2VIbUZ6QWJXQ0NyNW5vWEpqOGR2T2dDSUgwZHIyLzVVNlVBUjlISzZHTlljMWRxV291Si9wSHVubExVWWlJdUwyclVqTkVrL3BkR0liUk85aWUwSUtETXdJWVhzNTRtbHRiNUgvVGZncklDRlRYaXZRaVlhK1NyeUc1a0I2TWRpb3VyMzlZNzcrZzhQak1WeGJ0Yk9YNzFsQTNZeW1zakJUR0UwamZkT0w2UVVzUWJCZFBMb3V4eU5vN2laMG81b2ZlVXRBWG96UE1IT3ZhWVBrb3M2b3dKRXpnMVdydk1US0tJbDdxNkM1bTkrUUNFaU1sTlgrNnVUYzZyMER0WnA4ODN1ZkdxeG9DaU9zSUxNM3VyUGZ3SFVnY2dHT0VNenFtWGxFbnNMMnY5MVYzeHNqYUN4OU55UFBBYXFDcmxGdndiVmV5eUNBcDQyNzErMFdpMWw2d2N5WEVLV0RrK20vNWdoeFV4RjJZam9VdkhRQkd1N2NOT3N4UmNCM2dJUnUrbGRZSzdmcjdzT29OK09FTGpKMndYbHlPUDQrRlhndmd3WlBIWFRXcXZ5VnZPa2xDM3lxRG1XSE1Fdkhod240d1VVWDZPWStGa1p5VW5aRmhxUWMreEFYdHJxa3VRY0xqUGU2a2FQcDd3Z2JCL1hYQkRnY1gyMUc1QjRGcHZtbkZIbzVtRG9TMG5xYlRDM1FRRVNDY2I4TEZBcGxiNFRnSjJRQW16SW5lL1IwbWxiOVJlNWNKUEluRW8wSmZ4bWNkckRCN3dLK3M4N3ptaUxRT3dQdWdiOTRLQkJxMnZ2dkZhaGdsZlMxSkd2OQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>2000</category>\n      <category>129757</category>\n      <enclosure url=\"http://127.0.0.1:9696/48/download?apikey={APIKEY}&amp;link=WWoyQmk2aEtTckJjZEZTTkFSVDFYRllLVWtRbHZNOVJyck9CdjlvR1FFRE1DRWN5UlVUakxVMzFkYkJXMGk0NTR0UUFRVUoyWmo4R2NCcmVEYkhCcW11bUZkbmFheWlwVnMvenlwSHJMTGNuc2tNMUJlaXN3VTk0UGgxajF5WGZ2WEVTQWVuS0Z0amxtbFRBSmtSOEpyL0grYUlPMUgvNG9qcVBka1dGTTdnOWJpcG9wUmZsbkR5dmR1Q094LzFQOW1TMDN4dUkxSUJnejA1R3g3YWU2UE4rTzFybGNjcUlsazFrWEhJazdzKzVacmhFUzNXTi9mUU5wYU96ak45K0JlTWVvODJORnBFRE8zVFZ6SnViaUkwckV3My84V1VZT3B3bjVYb0RkOWwrQkxWYm1DMGQ2RUpIMlpXSmp1NU1QZ2hzbUhKVFl2S3h6MEpudnBSMVpQZzViT1l4REd5QWFvaThYc0xnWWJqdzFsNTZEOEZqOTlCMGttd1J4R0ExZDh4WDZWSDlzZTdIVUZhY3llMk1MbkZac0s1OEJ2MWExTjZueDdaTWlXNFhmNFRSdXRkTW1iTGhXOEViaWZMMmpTR2tocitlSVVOaitCYkVEZGZaNEJoQUFFWkNSV2owMkRMQk5NQkZIZWtybnl6OWV6ME1UOElEMEtGOHp6QzlNQVJ4QjllQXQ0ZDR0dURRa3RtTHRBK1dtb2ppWGF0bWw1ZzBjS1gwYVgxRXphZ0dlN3pLNFovTUdzcFA5cG1jWmhCQzl6akVPZDRYblNaRjAzcGxCK2IxK3c5WXI1WEJkbkVnR0c5YmUvbkt6Nnh5ZWhBMTNmTW13RW5KM21jZW5vc2oxUTFKU3Z5V0prZ3NnWW0yZ24zMHpWZTYwMllaUmZnMGtUbzA3TWpnWjBaVjlwVXhyMFBZOGFickVlbjFQbXdBTDduc3JDUUtZMnRRSTlnaElHbzdheVF6YWxJbDQyWmtSZk9ZNFRodTNmcTAzdEFGWWtTUWw3UUNiQUhOalJ6UElTTEVjV0N5d0Y3bXhseWFaMys0L3J3cVQ1c2x1dm9MS2M3M0ZtcHh1WkZuT2RHY294aXFPSGdjVDdaQ1daR20wMVFNT3RkL1ZoZ1VCK1B3eXJWM0ZmU2xRL2RzUUp2UkFCNnlzWVhKaXhUOGszckMwZnFXQUcxS0pqTkQ1QmloOExZT1MwZ2FQN2pMWDdqU2FvNHcwRnZBZklnSE15VlBSa0VzUHl3RmhvbWN3QnU4L3lsUUVnUEphd2w2SXJGMHRVSXJUQjQ4eEttbVhKV2VIbUZ6QWJXQ0NyNW5vWEpqOGR2T2dDSUgwZHIyLzVVNlVBUjlISzZHTlljMWRxV291Si9wSHVubExVWWlJdUwyclVqTkVrL3BkR0liUk85aWUwSUtETXdJWVhzNTRtbHRiNUgvVGZncklDRlRYaXZRaVlhK1NyeUc1a0I2TWRpb3VyMzlZNzcrZzhQak1WeGJ0Yk9YNzFsQTNZeW1zakJUR0UwamZkT0w2UVVzUWJCZFBMb3V4eU5vN2laMG81b2ZlVXRBWG96UE1IT3ZhWVBrb3M2b3dKRXpnMVdydk1US0tJbDdxNkM1bTkrUUNFaU1sTlgrNnVUYzZyMER0WnA4ODN1ZkdxeG9DaU9zSUxNM3VyUGZ3SFVnY2dHT0VNenFtWGxFbnNMMnY5MVYzeHNqYUN4OU55UFBBYXFDcmxGdndiVmV5eUNBcDQyNzErMFdpMWw2d2N5WEVLV0RrK20vNWdoeFV4RjJZam9VdkhRQkd1N2NOT3N4UmNCM2dJUnUrbGRZSzdmcjdzT29OK09FTGpKMndYbHlPUDQrRlhndmd3WlBIWFRXcXZ5VnZPa2xDM3lxRG1XSE1Fdkhod240d1VVWDZPWStGa1p5VW5aRmhxUWMreEFYdHJxa3VRY0xqUGU2a2FQcDd3Z2JCL1hYQkRnY1gyMUc1QjRGcHZtbkZIbzVtRG9TMG5xYlRDM1FRRVNDY2I4TEZBcGxiNFRnSjJRQW16SW5lL1IwbWxiOVJlNWNKUEluRW8wSmZ4bWNkckRCN3dLK3M4N3ptaUxRT3dQdWdiOTRLQkJxMnZ2dkZhaGdsZlMxSkd2OQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"129757\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"345\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"348\" />\n      <torznab:attr name=\"infohash\" value=\"daa66d2bdaa66d2bdaa66d2bdaa66d2bdaa66d2b\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description>A generated description, row 3</description>\n      <guid>magnet:?xt=urn:btih:78DDE6E478DDE6E478DDE6E478DDE6E478DDE6E4&amp;dn=%c3%9cn%c3%afcode%20%26%20Co%27s%20Show%20S03%20Complete%20720p&amp;tr=http%3a%2f%2ftracker.opentrackr.org%3a1337%2fannounce&amp;tr=udp%3a%2f%2ftracker.auctor.tv%3a6969%2fannounce&amp;tr=udp%3a%2f%2fopentracker.i2p.rocks%3a6969%2fannounce&amp;tr=https%3a%2f%2fopentracker.i2p.rocks%3a443%2fannounce&amp;tr=udp%3a%2f%2fopen.demonii.com%3a1337%2fannounce&amp;tr=udp%3a%2f%2ftracker.openbittorrent.com%3a6969%2fannounce&amp;tr=http%3a%2f%2ftracker.openbittorrent.com%3a80%2fannounce&amp;tr=udp%3a%2f%2fopen.stealth.si%3a80%2fannounce&amp;tr=udp%3a%2f%2ftracker.torrent.eu.org%3a451%2fannounce&amp;tr=udp%3a%2f%2ftracker.moeking.me%3a6969%2fannounce&amp;tr=udp%3a%2f%2fexplodie.org%3a6969%2fannounce&amp;tr=udp%3a%2f%2fexodus.desync.com%3a6969%2fannounce&amp;tr=udp%3a%2f%2fuploads.gamecoast.net%3a6969%2fannounce&amp;tr=udp%3a%2f%2ftracker1.bt.moack.co.kr%3a80%2fannounce&amp;tr=udp%3a%2f%2ftracker.tiny-vps.com%3a6969%2fannounce&amp;tr=udp%3a%2f%2ftracker.theoks.net%3a6969%2fannounce&amp;tr=udp%3a%2f%2ftracker.skyts.net%3a6969%2fannounce&amp;tr=udp%3a%2f%2ftracker-udp.gbitt.info%3a80%2fannounce&amp;tr=udp%3a%2f%2fopen.tracker.ink%3a6969%2fannounce&amp;tr=udp%3a%2f%2fmovies.zsw.ca%3a6969%2fannounce</guid>\n      <prowlarrindexer id=\"48\" type=\"public\">corpus bangumi-moe</prowlarrindexer>\n      <comments>http://127.10.9.149:18100/</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>0</size>\n      <link>http://127.0.0.1:9696/48/download?apikey={APIKEY}&amp;link=U1JhZ1Y2bjdHTmNVZ1liYmpDQkJ3TTdVOW04dk9DeHRheDV6Mnh0V2JNNmN3Vll2R3pEU1JNZnZuN2c3aGRiUG5OZDloamtSSEVJZnlqL3AvOFBxZWhkSy9pQ1NTeXdPdXdQaHFVVUNrODlFeUU3MjJKV2FVUWNpRFpaWk5tU05IbFhYS1dSQnVjL1k5RUsrQlFYT2JQd3ptU1RENmVVTXE2bUhDZVkxQ2ZGQ0dUTFRwQVdGZEZnZTBZNldtc3hscTU1OW9OYTRwa0JYaXF6MG12UGYvUS95SG5UWmlWbGVSYWhVODdBWFFnNDJPNDdtbExQVU8zTk03aS9ncDMwemhmZmhPM05QM1VybVluSEtBWHdLR2ZSN3FkcnB0RTIvU0hjZncxS25MaHNmQWxDS3pYY2NIWlV5djIrLzFDaHVGWlV6QW12QUltbndZbzBsV092OVBNK2llUjNMRGhJQ0cwVzdSNi9iN2NnTm9qbmxxUDNFOUIxc3hhdTNtVW5PYm9OQ0MyYk15TWJvbDJDZWJCYnM1cTF0eTFSQXNZaTAwZ28wWWgya1VWMWlZL0prZkt2VXZ4cFNlVklCNWpwdEJHOGNUNjNuNU1icTJiTEtLYzZteEJtSjRjSUc5S2RkSFc0NFZ4R2FETm5TR2FsMXJvRXpDMm9SUjBMSEJDK3IzK0JwcUhjVXA5Tmc5d2FFNGFCL0VWbmF5ZU1NTmlSN1UxTTQ3NWNyOVZPODU2cmp5aWthRG44WUVoWm5iQk9IRDh3SjZSaEk3b3VWK1grWmdHWXZzaVZBYjJoU0VQem94eDdqVXQ1eUJ2VEFta3NCeThycmlqZXd1b1RWRElYNDZyMVRiNDdQSEd5d1VpN2F6NlIyYjRVWWUwalVzUVpNb3NDdVplSk5aVURiY2ZGbUp1bE1VMGZhSXlvYXZUR09IcCtSK1BocFRQaVdKWXRHbmcvdnFidU1HYytIc1V4N29kUE1IdHpwNCs0VFJEcGF3YWREUXJNSXlMUERuL2V0cVdaRUk0cG5lanZOR1JyOCtTSHpMZC9EZlFPaSt4VzZ1WlZ0NlhKcVJNN2tIL0h2WjV4OGJIN0haOUovUkNkRXJsY1pLWVlzS21scDluODZxbXJ1VDNoeWhlVWJYUmJ2VFlYaVZFcGFJam04YWtpK0pXem0yTTRieGRCRnQ5Y0duVmRTdmEzZ1RsWDRrQlhNSG1iUFJDUWtxeXBIQi9weDRIeWpLUExKQUFpaVVTZElsM0hFYlA5a0N2VTh6U2VWRmI5NnBWUW1FV2NzUVpPbzlRZlI1bEdFWUs1a2pQeHFtNlBuSUdPc2xIalF0Nlc0QStHemdMbmpoRGpkMnd6bnU3QW80aXI4RDdSamloNEgrZWJOdGJWL0U5c3NRWWF1ZGRDZjVjMHdLU2lUd0NtcXcyaWRUNVZBZUlHYitwaUxQNXNTdTFORUdtNkVyMjVvL01tU3JRdXA4aG0zSVZPZHArNjFadUJjRjhUcnlSNFZLK0J6ZXVFSFowOVBEcnBRRzFTL09WcFNtZk5xd1JLd3lBTE5oeTBIczlSaWRQU3dqendKMHpSRHBuREZCbXQxa2J4bXJMVVpGQnRHcDMvL3NaOGpsNitHdGdlMlVUR29sOWE0ZVRCc2ZQdmVJenhrZlJyODd2dUkzb1BiSEp2dXFWODU4eHRJRld3NjJCS1U4Z0tYRGFXc21ORnFRU1Q4c2FGWG91cTNwcWhLVmRQeXNwWFhoV1RKQ0JOOTl3WDAzY2dvelFocVdBNld6MTFyaU40Zkx6TmUxRzdHOFZkMzdaVzl2Mmxub0lhK21LMXNJcE1wTGxXRGFONm1YaTVPa3NuU2taNDh6Q3lYd1pGNUREdEhuc2IrQmNoYkxZczAzR3Byc1NGOEhGK2xzcXlHbFhLWWNMYVJJVHN0ZjBFbDMxZkNVeXNmQ2hDazVBaFpRemlWMWxYTjIwc0FDT0ozajJhOTRsNkErMElvN0pTODkwOFo5UWFpNnBQK3J5NlBQbEhHcEg5bENDUHpwTnlYNTN1TVJGVlM5MWhLNkpoNWJBZkdFeXl5NjZxMVBYdzZUNzBVM1o3M1A0VT0&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>3000</category>\n      <category>143311</category>\n      <enclosure url=\"http://127.0.0.1:9696/48/download?apikey={APIKEY}&amp;link=U1JhZ1Y2bjdHTmNVZ1liYmpDQkJ3TTdVOW04dk9DeHRheDV6Mnh0V2JNNmN3Vll2R3pEU1JNZnZuN2c3aGRiUG5OZDloamtSSEVJZnlqL3AvOFBxZWhkSy9pQ1NTeXdPdXdQaHFVVUNrODlFeUU3MjJKV2FVUWNpRFpaWk5tU05IbFhYS1dSQnVjL1k5RUsrQlFYT2JQd3ptU1RENmVVTXE2bUhDZVkxQ2ZGQ0dUTFRwQVdGZEZnZTBZNldtc3hscTU1OW9OYTRwa0JYaXF6MG12UGYvUS95SG5UWmlWbGVSYWhVODdBWFFnNDJPNDdtbExQVU8zTk03aS9ncDMwemhmZmhPM05QM1VybVluSEtBWHdLR2ZSN3FkcnB0RTIvU0hjZncxS25MaHNmQWxDS3pYY2NIWlV5djIrLzFDaHVGWlV6QW12QUltbndZbzBsV092OVBNK2llUjNMRGhJQ0cwVzdSNi9iN2NnTm9qbmxxUDNFOUIxc3hhdTNtVW5PYm9OQ0MyYk15TWJvbDJDZWJCYnM1cTF0eTFSQXNZaTAwZ28wWWgya1VWMWlZL0prZkt2VXZ4cFNlVklCNWpwdEJHOGNUNjNuNU1icTJiTEtLYzZteEJtSjRjSUc5S2RkSFc0NFZ4R2FETm5TR2FsMXJvRXpDMm9SUjBMSEJDK3IzK0JwcUhjVXA5Tmc5d2FFNGFCL0VWbmF5ZU1NTmlSN1UxTTQ3NWNyOVZPODU2cmp5aWthRG44WUVoWm5iQk9IRDh3SjZSaEk3b3VWK1grWmdHWXZzaVZBYjJoU0VQem94eDdqVXQ1eUJ2VEFta3NCeThycmlqZXd1b1RWRElYNDZyMVRiNDdQSEd5d1VpN2F6NlIyYjRVWWUwalVzUVpNb3NDdVplSk5aVURiY2ZGbUp1bE1VMGZhSXlvYXZUR09IcCtSK1BocFRQaVdKWXRHbmcvdnFidU1HYytIc1V4N29kUE1IdHpwNCs0VFJEcGF3YWREUXJNSXlMUERuL2V0cVdaRUk0cG5lanZOR1JyOCtTSHpMZC9EZlFPaSt4VzZ1WlZ0NlhKcVJNN2tIL0h2WjV4OGJIN0haOUovUkNkRXJsY1pLWVlzS21scDluODZxbXJ1VDNoeWhlVWJYUmJ2VFlYaVZFcGFJam04YWtpK0pXem0yTTRieGRCRnQ5Y0duVmRTdmEzZ1RsWDRrQlhNSG1iUFJDUWtxeXBIQi9weDRIeWpLUExKQUFpaVVTZElsM0hFYlA5a0N2VTh6U2VWRmI5NnBWUW1FV2NzUVpPbzlRZlI1bEdFWUs1a2pQeHFtNlBuSUdPc2xIalF0Nlc0QStHemdMbmpoRGpkMnd6bnU3QW80aXI4RDdSamloNEgrZWJOdGJWL0U5c3NRWWF1ZGRDZjVjMHdLU2lUd0NtcXcyaWRUNVZBZUlHYitwaUxQNXNTdTFORUdtNkVyMjVvL01tU3JRdXA4aG0zSVZPZHArNjFadUJjRjhUcnlSNFZLK0J6ZXVFSFowOVBEcnBRRzFTL09WcFNtZk5xd1JLd3lBTE5oeTBIczlSaWRQU3dqendKMHpSRHBuREZCbXQxa2J4bXJMVVpGQnRHcDMvL3NaOGpsNitHdGdlMlVUR29sOWE0ZVRCc2ZQdmVJenhrZlJyODd2dUkzb1BiSEp2dXFWODU4eHRJRld3NjJCS1U4Z0tYRGFXc21ORnFRU1Q4c2FGWG91cTNwcWhLVmRQeXNwWFhoV1RKQ0JOOTl3WDAzY2dvelFocVdBNld6MTFyaU40Zkx6TmUxRzdHOFZkMzdaVzl2Mmxub0lhK21LMXNJcE1wTGxXRGFONm1YaTVPa3NuU2taNDh6Q3lYd1pGNUREdEhuc2IrQmNoYkxZczAzR3Byc1NGOEhGK2xzcXlHbFhLWWNMYVJJVHN0ZjBFbDMxZkNVeXNmQ2hDazVBaFpRemlWMWxYTjIwc0FDT0ozajJhOTRsNkErMElvN0pTODkwOFo5UWFpNnBQK3J5NlBQbEhHcEg5bENDUHpwTnlYNTN1TVJGVlM5MWhLNkpoNWJBZkdFeXl5NjZxMVBYdzZUNzBVM1o3M1A0VT0&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"0\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"3000\" />\n      <torznab:attr name=\"category\" value=\"143311\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"seeders\" value=\"3\" />\n      <torznab:attr name=\"grabs\" value=\"345\" />\n      <torznab:attr name=\"peers\" value=\"4\" />\n      <torznab:attr name=\"infohash\" value=\"78dde6e478dde6e478dde6e478dde6e478dde6e4\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+      "generated": {
+        "pages_tried": 1,
+        "rows_on_page": 4,
+        "rows_read_by_dredgr": 4
+      },
+      "items": 4,
+      "now": 1797895681,
+      "page": {
+        "body": "{\"torrents\":[{\"category_tag\":{\"locale\":{\"en\":\"A generated description, row 0\"}},\"category_tag_id\":\"549ef207fe682f7549f1ea90\",\"downloads\":5,\"infoHash\":\"9e3779b99e3779b99e3779b99e3779b99e3779b9\",\"introduction\":\"http://127.0.0.1:9/posters/1001.jpg\",\"leechers\":0,\"publish_time\":\"2026-07-15T22:30:05.000000Z\",\"seeders\":12,\"size\":1288490189,\"title\":\"The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\"},{\"category_tag\":{\"locale\":{\"en\":\"A generated description, row 1\"}},\"category_tag_id\":\"54967e14ff43b99e284d0bf7\",\"downloads\":12,\"infoHash\":\"3c6ef3723c6ef3723c6ef3723c6ef3723c6ef372\",\"introduction\":\"http://127.0.0.1:9/posters/1002.jpg\",\"leechers\":345,\"publish_time\":\"2026-01-03T08:05:09.000000Z\",\"seeders\":0,\"size\":734003200,\"title\":\"A Movie (1999) 2160p UHD BluRay x265 HDR\"},{\"category_tag\":{\"locale\":{\"en\":\"A generated description, row 2\"}},\"category_tag_id\":\"549cc9369310bc7d04cddf9f\",\"downloads\":0,\"infoHash\":\"daa66d2bdaa66d2bdaa66d2bdaa66d2bdaa66d2b\",\"introduction\":\"http://127.0.0.1:9/posters/1003.jpg\",\"leechers\":3,\"publish_time\":\"2026-11-10T23:59:59.000000Z\",\"seeders\":345,\"size\":52428800000,\"title\":\"Artist Name - Album Title (2024) [FLAC 24-96]\"},{\"category_tag\":{\"locale\":{\"en\":\"A generated description, row 3\"}},\"category_tag_id\":\"549eef6ffe682f7549f1ea8b\",\"downloads\":345,\"infoHash\":\"78dde6e478dde6e478dde6e478dde6e478dde6e4\",\"introduction\":\"http://127.0.0.1:9/posters/1004.jpg\",\"leechers\":1,\"publish_time\":\"2026-03-29T01:30:00.000000Z\",\"seeders\":3,\"title\":\"Ünïcode & Co's Show S03 Complete 720p\"}]}",
+        "content_type": "application/json; charset=utf-8"
+      },
+      "params": [
+        [
+          "t",
+          "search"
+        ]
+      ],
+      "status": 200,
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/api/torrent/latest"
+        }
+      ]
+    }
+  ],
+  "cases_planned": 26,
+  "definition": "bangumi-moe",
+  "file": "v11/bangumi-moe.yml",
+  "indexer": {
+    "id": 48,
+    "name": "corpus bangumi-moe"
+  },
+  "inputs": "95c13bb1a7b5144e0282d2fc6c539a1231d23747",
+  "inputs_l3": "3f754a42fb058dc41b398cac01e84242f5abcac7",
+  "now": 1797894811,
+  "page": {
+    "body": "{\"torrents\":[]}",
+    "content_type": "application/json; charset=utf-8"
+  },
+  "prowlarr": "3.2.1.5871",
+  "settings": [],
+  "sha1": "2d87a64ede7c20d40ee7c364f51035fb4da3f2f5",
+  "url": "http://127.10.9.149:18100/",
+  "zone": "the rig's local zone, Central European time"
+}

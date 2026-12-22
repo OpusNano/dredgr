@@ -50,7 +50,7 @@ pub const SPEC: Spec = Spec {
     links: &["https://tracker.uniotaku.com/"],
     privacy: Privacy::SemiPrivate,
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &[
         "native-login-first",
         "native-force-save",

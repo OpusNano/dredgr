@@ -1,0 +1,33 @@
+{
+  "case": "movie-genre",
+  "content_types": [],
+  "definition": "dredgrprobejson",
+  "items": [],
+  "now": 1797890485,
+  "params": [
+    [
+      "t",
+      "movie"
+    ],
+    [
+      "q",
+      "x"
+    ],
+    [
+      "genre",
+      "Action"
+    ]
+  ],
+  "prowlarr": "3.2.1.5871",
+  "responses": [],
+  "settings": [
+    [
+      "mode",
+      "main"
+    ]
+  ],
+  "status": 200,
+  "upstream": [],
+  "url": "http://127.0.3.10:18100/site/probemain/",
+  "zone": "the rig's local zone, Central European time"
+}

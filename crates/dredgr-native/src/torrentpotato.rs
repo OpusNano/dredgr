@@ -39,7 +39,7 @@ pub const SPEC: Spec = Spec {
     // No site of its own: the provider's API URL is the indexer's address.
     links: &[],
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &[
         "native-5xx-asked-again",
         "rows-left-out",

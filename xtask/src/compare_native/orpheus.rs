@@ -29,6 +29,7 @@ mod tests {
     use super::super::Phase;
     use super::super::dicmusic::tests::{ajax_facts_the_replay_skips, item};
     use super::super::lookup::{golden, step};
+    use dredgr_engine::date::{FixedZone, Timestamp, format_local};
 
     /// Fake; the dashes keep it from looking like a secret to the pre-push check.
     const KEY: &str = "dredgr-ops-key-fake-0001";
@@ -38,16 +39,18 @@ mod tests {
         ajax_facts_the_replay_skips(&super::TRACKER, &format!("token {KEY}"));
     }
 
-    /// The date of a non-music row whose `groupTime` carries a zone, an ISO date or `Yesterday`.
+    /// The date of a non-music row whose `groupTime` carries a zone, an ISO date or `Yesterday`
+    /// (which Prowlarr reads as the day it is asked, in the rig's zone).
     #[test]
     fn orpheus_group_times_the_replay_skips() {
         let doc = golden(&super::TRACKER, Phase::Cases);
-        for (g, want) in [
-            ("nm-time-zone", "Tue, 10 Nov 2026 12:34:56 +0100"),
-            ("nm-time-iso", "Tue, 10 Nov 2026 12:34:00 +0100"),
-            ("nm-time-yesterday", "Mon, 07 Dec 2026 12:00:00 +0100"),
-        ] {
+        for (g, want) in
+            [("nm-time-zone", "Tue, 10 Nov 2026 12:34:56 +0100"), ("nm-time-iso", "Tue, 10 Nov 2026 12:34:00 +0100")]
+        {
             assert_eq!(item(step(&doc, g, "search", Some(g)), 9501)["pubDate"], want, "{g}");
         }
+        let yesterday = step(&doc, "nm-time-yesterday", "search", Some("nm-time-yesterday"));
+        let asked = format_local(Timestamp(yesterday["at"].as_i64().expect("when it was asked")), &FixedZone(3600));
+        assert_eq!(item(yesterday, 9501)["pubDate"], format!("{} 12:00:00 +0100", &asked[..16]));
     }
 }

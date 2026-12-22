@@ -27,7 +27,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::compare::{api, errors, mock, mock_log, mock_seq};
-use crate::compare_native::{Step, TRACKERS, with_base};
+use crate::compare_native::{Step, offered, with_base};
 use crate::http;
 use crate::rig;
 
@@ -267,7 +267,7 @@ pub fn run() -> bool {
         search: "t=search&q=probe",
     });
     let mut natives = Vec::new();
-    for t in TRACKERS {
+    for t in offered() {
         let item = item_of(&|i| i["implementation"] == t.implementation, t.implementation);
         let legacy: Vec<String> = item["legacyUrls"]
             .as_array()
@@ -521,16 +521,14 @@ mod tests {
     /// ones, which go to the first link) the add fails asking a host such as
     /// `www.shazbat.tvtorrents` (its log), where dredgr adds the slash
     /// (`verify/EXPLAINED.toml` `native-base-without-slash`).
-    const JOINED_WITHOUT_SLASH: &[&str] = &["shazbat", "dicmusic", "revolutiontt", "retroflix", "speedapp"];
+    const JOINED_WITHOUT_SLASH: &[&str] =
+        &["shazbat", "dicmusic", "revolutiontt", "retroflix", "speedapp", "rutracker"];
 
     /// Addresses a native tracker's site left after the pinned Prowlarr was made, which dredgr
-    /// lists as legacy and Prowlarr does not (`verify/EXPLAINED.toml` `rutracker-nl-legacy`,
+    /// lists as legacy and Prowlarr does not (`verify/EXPLAINED.toml`
     /// `revolutiontt-revopeers`): (tracker, address).
-    const LEGACY_AHEAD_OF_PROWLARR: &[(&str, &str)] = &[
-        ("rutracker", "https://rutracker.nl/"),
-        ("revolutiontt", "https://revott.me/"),
-        ("revolutiontt", "https://www.gimmepeers.com/"),
-    ];
+    const LEGACY_AHEAD_OF_PROWLARR: &[(&str, &str)] =
+        &[("revolutiontt", "https://revott.me/"), ("revolutiontt", "https://www.gimmepeers.com/")];
 
     /// The same rule for native trackers, with the legacy addresses Prowlarr's schema lists,
     /// which dredgr's specs must list alike; an address in an older row is kept and shown, its

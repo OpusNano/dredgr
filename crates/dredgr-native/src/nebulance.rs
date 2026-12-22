@@ -46,7 +46,7 @@ pub const SPEC: Spec = Spec {
     description: "Nebulance (NBL) is a ratioless Private Torrent Tracker for TV",
     links: &["https://nebulance.io/"],
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "nebulance-out-of-range"],
     pages: true,
     ..Spec::DEFAULT

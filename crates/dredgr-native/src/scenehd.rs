@@ -40,7 +40,7 @@ pub const SPEC: Spec = Spec {
     description: "SceneHD is Private site for HD TV / MOVIES",
     links: &["https://scenehd.org/"],
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &[
         "native-force-save",
         "native-add-empty",

@@ -51,7 +51,7 @@ pub const SPEC: Spec = Spec {
     language: "zh-CN",
     links: &["https://kp.m-team.cc/", "https://tp.m-team.cc/", "https://pt.m-team.cc/"],
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "mteamtp-out-of-range", "mteamtp-magnet"],
     ..Spec::DEFAULT
 };

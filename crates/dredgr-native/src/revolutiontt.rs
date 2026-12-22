@@ -43,7 +43,7 @@ pub const SPEC: Spec = Spec {
     links: &["https://revopeers.me/"],
     legacy: &["https://revott.me/", "https://revolutiontt.me/", "https://www.gimmepeers.com/"],
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &[
         "revolutiontt-revopeers",
         "native-login-first",

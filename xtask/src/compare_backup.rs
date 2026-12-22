@@ -192,10 +192,6 @@ fn stored() -> Value {
     crate::compare::golden_json(GOLDEN, "backup")["scenario"].clone()
 }
 
-pub(crate) fn site_names() -> Vec<String> {
-    stored()["sites"].as_object().expect("sites").keys().cloned().collect()
-}
-
 pub(crate) fn put_sites() {
     put_scenario_sites(&stored());
 }

@@ -7720,5 +7720,5 @@
     }
   ],
   "levels": "L0 loads in dredgr; L1 caps equal Prowlarr's; L2 the requests of the query matrix equal Prowlarr's; L3 the feed items of a generated page equal Prowlarr's",
-  "prowlarr": "3.1.0.5799"
+  "prowlarr": "3.2.1.5871"
 }

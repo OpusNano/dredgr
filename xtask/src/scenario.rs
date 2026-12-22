@@ -70,10 +70,20 @@ pub fn run_topic(topic: &str, variants: &[(&str, &str)]) -> bool {
     true
 }
 
+/// The scenario `compare <topic>` runs: the one inside its golden, or `--scenario <file>`.
 pub fn stored(topic: &str, golden: &str) -> Option<Value> {
+    given(topic, golden, |doc| doc["scenario"].clone())
+}
+
+/// As [`stored`], for a topic whose `golden` is the scenario itself.
+pub fn stored_alone(topic: &str, golden: &str) -> Option<Value> {
+    given(topic, golden, |doc| doc)
+}
+
+fn given(topic: &str, golden: &str, of: impl Fn(Value) -> Value) -> Option<Value> {
     let words: Vec<String> = std::env::args().skip(3).collect();
     let scenario = match words.as_slice() {
-        [] => crate::compare::golden_json(golden, topic)["scenario"].clone(),
+        [] => of(crate::compare::golden_json(golden, topic)),
         [flag, file] if flag == "--scenario" => read(file),
         _ => {
             eprintln!("compare {topic}: unknown words {words:?} (--scenario <file>)");

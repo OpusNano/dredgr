@@ -1,0 +1,52 @@
+{
+  "case": "tv-tvmaze-rid",
+  "elapsed_ms": 9,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Sun, 20 Dec 2026 15:05:18 GMT"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [],
+  "now": 1797892580,
+  "params": [
+    [
+      "t",
+      "tvsearch"
+    ],
+    [
+      "tvmazeid",
+      "82"
+    ],
+    [
+      "rid",
+      "24493"
+    ],
+    [
+      "season",
+      "1"
+    ],
+    [
+      "ep",
+      "2"
+    ]
+  ],
+  "prowlarr": "3.2.1.5871",
+  "query": "/1/api?t=tvsearch&tvmazeid=82&rid=24493&season=1&ep=2&extended=1&apikey={APIKEY}",
+  "site": "tzfull",
+  "status": 200,
+  "upstream": []
+}

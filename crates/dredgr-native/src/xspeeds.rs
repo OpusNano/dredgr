@@ -17,8 +17,7 @@
 //!   HH:mm`, Prowlarr's local time), cells 5 to 8 the size and counts.
 //! - Differences: a page without `logout.php` right after a login fails (EXPLAINED
 //!   `xspeeds-not-a-results-page`; Prowlarr: no releases); other rows Prowlarr fails on are left
-//!   out (`rows-left-out`); the seeding rule and categories are the site's of 2026-12
-//!   (`xspeeds-rules-2026-12`).
+//!   out (`rows-left-out`).
 
 use crate::formlogin::{FormLogin, Site, browse_query, releases};
 use crate::shared::{count, net_trim, query_value};
@@ -46,7 +45,7 @@ pub const SPEC: Spec = Spec {
     description: "XSpeeds (XS) is a Private Torrent Tracker for MOVIES / TV / GENERAL",
     links: &["https://www.xspeeds.eu/"],
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &[
         "native-login-first",
         "native-force-save",
@@ -287,17 +286,14 @@ fn torrent(
     let leechers = count(&cell(&sel.leechers)?)?;
     let size = dredgr_engine::release::parse_size(&cell(&sel.size)?).map_err(|e| SearchError::Row(e.to_string()))?;
     let grabs = count(&cell(&sel.grabs)?)?;
-    // The first cell's link: none, or one with an address but no query, Prowlarr fails on
-    // (observed `cat-none`, `cat-no-query`); one without an address is no category
-    // (`cat-no-href`: the row dropped).
-    let link = sel.category.select_first(doc, row).ok_or_else(|| missing("category link"))?;
-    let href = doc.attr(link, "href");
-    if href.is_some_and(|h| !h.contains('?')) {
-        return Err(SearchError::Row("a category link without a query".into()));
-    }
-    let category = href.and_then(|h| query_value(h, "category")).unwrap_or("");
-    let date = sel.date.select_first(doc, row).ok_or_else(|| missing("date"))?;
-    let date = doc.text(date);
+    // The first cell's link: one whose address names no `category` Prowlarr fails on (observed
+    // `cat-no-query`, `th-cells`); no link, or one without an address, is no category (`cat-none`,
+    // `cat-no-href`: the row dropped).
+    let category = match sel.category.select_first(doc, row).and_then(|link| doc.attr(link, "href")) {
+        Some(href) => query_value(href, "category").ok_or_else(|| missing("category in its link"))?,
+        None => "",
+    };
+    let date = sel.date.select_first(doc, row).map(|d| doc.text(d)).unwrap_or_default();
     let published = match date_text(net_trim(&date)) {
         Some(d) => DATES.parse(d, clock).map_err(|_| SearchError::Row(format!("a date that cannot be read: {d:?}")))?,
         // No date in the text is the time of the search (observed `date-none`, `date-other`).

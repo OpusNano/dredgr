@@ -1,0 +1,15 @@
+{
+  "body": "",
+  "elapsed_ms": 3,
+  "headers": [
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "note": null,
+  "probe": "caps-wrong-key",
+  "prowlarr": "3.2.1.5871",
+  "request": "/1/api?t=caps&apikey=wrongkey",
+  "status": 401
+}

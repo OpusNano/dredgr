@@ -98,7 +98,7 @@ const fn spec(id: &'static str, name: &'static str, description: &'static str, l
         legacy: &[],
         privacy: Privacy::Private,
         settings: SETTINGS,
-        compared_with: "3.1.0.5799",
+        compared_with: "3.2.1.5871",
         declared: DECLARED,
         pages: false,
         lengths: &[],

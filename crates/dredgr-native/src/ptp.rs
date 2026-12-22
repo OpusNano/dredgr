@@ -48,7 +48,7 @@ pub const SPEC: Spec = Spec {
     description: "PassThePopcorn (PTP) is a Private site for MOVIES / TV",
     links: &["https://passthepopcorn.me/"],
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "ptp-json-charset"],
     pages: true,
     query_limit: Some(150),

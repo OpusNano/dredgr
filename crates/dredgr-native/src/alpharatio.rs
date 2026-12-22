@@ -34,7 +34,7 @@ pub const SPEC: Spec = Spec {
     description: "AlphaRatio(AR) is a Private Torrent Tracker for 0DAY / GENERAL",
     links: &["https://alpharatio.cc/"],
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &[
         "native-login-first",
         "native-5xx-asked-again",

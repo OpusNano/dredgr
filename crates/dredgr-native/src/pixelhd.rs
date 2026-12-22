@@ -42,7 +42,7 @@ pub const SPEC: Spec = Spec {
     description: "PixelHD (PxHD) is a ratioless Private Torrent Tracker for HD .MP4 MOVIES / TV",
     links: &["https://pixelhd.me/"],
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &[
         "native-force-save",
         "native-add-empty",

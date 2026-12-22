@@ -81,7 +81,7 @@ pub const SPEC: Spec = Spec {
     links: &["https://anidex.info/"],
     privacy: Privacy::Public,
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &["native-5xx-asked-again", "native-add-empty", "rows-left-out", "anidex-magnet-only"],
     ..Spec::DEFAULT
 };

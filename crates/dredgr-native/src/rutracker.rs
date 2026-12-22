@@ -61,7 +61,7 @@ pub const SPEC: Spec = Spec {
     legacy: &["https://rutracker.nl/"],
     privacy: Privacy::SemiPrivate,
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &[
         "native-login-first",
         "native-5xx-asked-again",
@@ -70,7 +70,7 @@ pub const SPEC: Spec = Spec {
         "rows-left-out",
         "rutracker-failing-list-no-login",
         "rutracker-utf8-page",
-        "rutracker-categories-2026-11",
+        "rutracker-1171-name",
     ],
     ..Spec::DEFAULT
 };
@@ -572,8 +572,7 @@ mod tests {
     use super::*;
     use dredgr_engine::categories::custom_id;
 
-    /// The forums the site changed after Prowlarr 2.7.0.5723 (EXPLAINED
-    /// `rutracker-categories-2026-11`), which the replay leaves out of both sides.
+    /// Forum ids the site has given to other forums over time, or dropped.
     #[test]
     fn forums_are_the_sites_current_ones() {
         let t = RuTracker::new("https://rutracker.org/".into(), |_| "");

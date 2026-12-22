@@ -43,7 +43,7 @@ mod tests {
                 stored["supportsRedirect"].as_bool(),
                 stored["capabilities"]["categories"].as_array().map(Vec::len)
             ),
-            (Some("usenet"), Some(false), Some(0))
+            (Some("usenet"), Some(false), Some(1))
         );
         for g in ["rows", "grab-html", "grab-404", "grab-500"] {
             let headers = step(&doc, g, "grab", None)["headers"].as_array().expect("headers").clone();

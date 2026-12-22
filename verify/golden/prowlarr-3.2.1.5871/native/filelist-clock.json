@@ -1,0 +1,6360 @@
+{
+  "cases": [
+    {
+      "name": "c-401",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "filelist-clock/0dc20864ab5f1112d45629e72e7c44ab089e4c64",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-403",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "filelist-clock/33a08ce1dec3834cc2812bcd36eee656d4f1f53a",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "filelist-clock/7a5ee38410ed92aa797ccbb082af3237b697ab3d",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "filelist-clock/3580345f0daf126d091e8955ba74381728dab7c5",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-503",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "filelist-clock/00624619f8453e2a9d3697eee7fbacc5d327b468",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-error-200",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "filelist-clock/64fcc1162060c25e38221bd9e108f016aa05dca4",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
+  "clock_offset_s": 5048,
+  "digest": "283791eab61f88d18bb82c387335e0283ec448f7",
+  "groups": [
+    {
+      "base": "http://127.12.218.135:18100/",
+      "host": "127.12.218.135",
+      "name": "c-401",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 1,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 1210,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5020,
+                      "name": "TV/Foreign",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5060,
+                      "name": "TV/Sport",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100024,
+                  "name": "Anime",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3040,
+                      "name": "Audio/Lossless",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100011,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 100029,
+                  "name": "Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                },
+                {
+                  "id": 100030,
+                  "name": "Courses",
+                  "subCategories": []
+                },
+                {
+                  "id": 100015,
+                  "name": "Cartoons",
+                  "subCategories": []
+                },
+                {
+                  "id": 100018,
+                  "name": "Various",
+                  "subCategories": []
+                },
+                {
+                  "id": 100016,
+                  "name": "Docs",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2060,
+                      "name": "Movies/3D",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2045,
+                      "name": "Movies/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2050,
+                      "name": "Movies/BluRay",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2070,
+                      "name": "Movies/DVD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2010,
+                      "name": "Movies/Foreign",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2030,
+                      "name": "Movies/SD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100025,
+                  "name": "Movies 3D",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Movies 4K",
+                  "subCategories": []
+                },
+                {
+                  "id": 100026,
+                  "name": "Movies 4K Blu-Ray",
+                  "subCategories": []
+                },
+                {
+                  "id": 100020,
+                  "name": "Movies Blu-Ray",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Movies DVD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100003,
+                  "name": "Movies DVD-RO",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Movies HD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100019,
+                  "name": "Movies HD-RO",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Movies SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "FLAC",
+                  "subCategories": []
+                },
+                {
+                  "id": 1000,
+                  "name": "Console",
+                  "subCategories": []
+                },
+                {
+                  "id": 100010,
+                  "name": "Games Console",
+                  "subCategories": []
+                },
+                {
+                  "id": 4000,
+                  "name": "PC",
+                  "subCategories": [
+                    {
+                      "id": 4050,
+                      "name": "PC/Games",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 4040,
+                      "name": "PC/Mobile-Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100009,
+                  "name": "Games PC",
+                  "subCategories": []
+                },
+                {
+                  "id": 100031,
+                  "name": "K-Drama",
+                  "subCategories": []
+                },
+                {
+                  "id": 100017,
+                  "name": "Linux",
+                  "subCategories": []
+                },
+                {
+                  "id": 100022,
+                  "name": "Mobile",
+                  "subCategories": []
+                },
+                {
+                  "id": 100008,
+                  "name": "Apps",
+                  "subCategories": []
+                },
+                {
+                  "id": 100028,
+                  "name": "RO Dubbed",
+                  "subCategories": []
+                },
+                {
+                  "id": 100028,
+                  "name": "RO Dubbed",
+                  "subCategories": []
+                },
+                {
+                  "id": 100027,
+                  "name": "TV-Series 4K",
+                  "subCategories": []
+                },
+                {
+                  "id": 100021,
+                  "name": "TV-Series HD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100023,
+                  "name": "TV-Series SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100013,
+                  "name": "Sport",
+                  "subCategories": []
+                },
+                {
+                  "id": 100012,
+                  "name": "Videoclips",
+                  "subCategories": []
+                },
+                {
+                  "id": 6000,
+                  "name": "XXX",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "XXX",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "imdbId",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.218.135:18100/"
+              ],
+              [
+                "username",
+                "dredgruser"
+              ],
+              [
+                "passkey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/959e39272d604b9787f870587e9cd184e5759220",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=latest-torrents"
+            }
+          ]
+        },
+        {
+          "at": 1797894080,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040,100004",
+              "comments": "http://127.12.218.135:18100/details.php?id=3203",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937795 type=application/x-bittorrent",
+              "guid": "FileList-3203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-401",
+              "pubDate": "Tue, 10 Nov 2026 10:34:56 +0000",
+              "size": "8589937795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2045,100006",
+              "comments": "http://127.12.218.135:18100/details.php?id=3305",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937897 type=application/x-bittorrent",
+              "guid": "FileList-3305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-401",
+              "pubDate": "Sat, 31 Oct 2026 22:00:00 +0000",
+              "size": "8589937897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 803,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/1/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/959e39272d604b9787f870587e9cd184e5759220",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        },
+        {
+          "site": "filelist-clock/0dc20864ab5f1112d45629e72e7c44ab089e4c64",
+          "step": "site"
+        },
+        {
+          "at": 1797894082,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:02:24 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:02:24Z",
+            "initialFailure": "2026-12-21T23:01:24Z",
+            "mostRecentFailure": "2026-12-21T23:01:24Z"
+          },
+          "items": null,
+          "ms": 2668,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/1/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/991610e98c7fada2bfb2c0de5ac7aa402887d323",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            },
+            {
+              "body": null,
+              "body_file": "filelist-clock/991610e98c7fada2bfb2c0de5ac7aa402887d323",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        },
+        {
+          "at": 1797894086,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:02:24 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:02:24Z",
+            "initialFailure": "2026-12-21T23:01:24Z",
+            "mostRecentFailure": "2026-12-21T23:01:24Z"
+          },
+          "items": null,
+          "ms": 349,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/1/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:02:24 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:02:24Z",
+            "initialFailure": "2026-12-21T23:01:24Z",
+            "mostRecentFailure": "2026-12-21T23:01:24Z"
+          },
+          "ms": 329,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "filelist-clock/15036f4efee1064ebcfc6d04d743fe2456528f8a",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "retry-after",
+              "54"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:02:24Z",
+            "initialFailure": "2026-12-21T23:01:24Z",
+            "mostRecentFailure": "2026-12-21T23:01:24Z"
+          },
+          "item": 0,
+          "ms": 364,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3538,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797894149,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:07 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040,100004",
+              "comments": "http://127.12.218.135:18100/details.php?id=3203",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937795 type=application/x-bittorrent",
+              "guid": "FileList-3203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-401",
+              "pubDate": "Tue, 10 Nov 2026 10:34:56 +0000",
+              "size": "8589937795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2045,100006",
+              "comments": "http://127.12.218.135:18100/details.php?id=3305",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937897 type=application/x-bittorrent",
+              "guid": "FileList-3305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-401",
+              "pubDate": "Sat, 31 Oct 2026 22:00:00 +0000",
+              "size": "8589937897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 584,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/1/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/959e39272d604b9787f870587e9cd184e5759220",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.153.250:18100/",
+      "host": "127.12.153.250",
+      "name": "c-403",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 2,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 440,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5020,
+                      "name": "TV/Foreign",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5060,
+                      "name": "TV/Sport",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100024,
+                  "name": "Anime",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3040,
+                      "name": "Audio/Lossless",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100011,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 100029,
+                  "name": "Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                },
+                {
+                  "id": 100030,
+                  "name": "Courses",
+                  "subCategories": []
+                },
+                {
+                  "id": 100015,
+                  "name": "Cartoons",
+                  "subCategories": []
+                },
+                {
+                  "id": 100018,
+                  "name": "Various",
+                  "subCategories": []
+                },
+                {
+                  "id": 100016,
+                  "name": "Docs",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2060,
+                      "name": "Movies/3D",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2045,
+                      "name": "Movies/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2050,
+                      "name": "Movies/BluRay",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2070,
+                      "name": "Movies/DVD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2010,
+                      "name": "Movies/Foreign",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2030,
+                      "name": "Movies/SD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100025,
+                  "name": "Movies 3D",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Movies 4K",
+                  "subCategories": []
+                },
+                {
+                  "id": 100026,
+                  "name": "Movies 4K Blu-Ray",
+                  "subCategories": []
+                },
+                {
+                  "id": 100020,
+                  "name": "Movies Blu-Ray",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Movies DVD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100003,
+                  "name": "Movies DVD-RO",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Movies HD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100019,
+                  "name": "Movies HD-RO",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Movies SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "FLAC",
+                  "subCategories": []
+                },
+                {
+                  "id": 1000,
+                  "name": "Console",
+                  "subCategories": []
+                },
+                {
+                  "id": 100010,
+                  "name": "Games Console",
+                  "subCategories": []
+                },
+                {
+                  "id": 4000,
+                  "name": "PC",
+                  "subCategories": [
+                    {
+                      "id": 4050,
+                      "name": "PC/Games",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 4040,
+                      "name": "PC/Mobile-Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100009,
+                  "name": "Games PC",
+                  "subCategories": []
+                },
+                {
+                  "id": 100031,
+                  "name": "K-Drama",
+                  "subCategories": []
+                },
+                {
+                  "id": 100017,
+                  "name": "Linux",
+                  "subCategories": []
+                },
+                {
+                  "id": 100022,
+                  "name": "Mobile",
+                  "subCategories": []
+                },
+                {
+                  "id": 100008,
+                  "name": "Apps",
+                  "subCategories": []
+                },
+                {
+                  "id": 100028,
+                  "name": "RO Dubbed",
+                  "subCategories": []
+                },
+                {
+                  "id": 100028,
+                  "name": "RO Dubbed",
+                  "subCategories": []
+                },
+                {
+                  "id": 100027,
+                  "name": "TV-Series 4K",
+                  "subCategories": []
+                },
+                {
+                  "id": 100021,
+                  "name": "TV-Series HD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100023,
+                  "name": "TV-Series SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100013,
+                  "name": "Sport",
+                  "subCategories": []
+                },
+                {
+                  "id": 100012,
+                  "name": "Videoclips",
+                  "subCategories": []
+                },
+                {
+                  "id": 6000,
+                  "name": "XXX",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "XXX",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "imdbId",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.153.250:18100/"
+              ],
+              [
+                "username",
+                "dredgruser"
+              ],
+              [
+                "passkey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/4361bffaea2feb75f52db4d90a22e5577ae7960f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=latest-torrents"
+            }
+          ]
+        },
+        {
+          "at": 1797894153,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:07 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040,100004",
+              "comments": "http://127.12.153.250:18100/details.php?id=3203",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937795 type=application/x-bittorrent",
+              "guid": "FileList-3203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-403",
+              "pubDate": "Tue, 10 Nov 2026 10:34:56 +0000",
+              "size": "8589937795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2045,100006",
+              "comments": "http://127.12.153.250:18100/details.php?id=3305",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937897 type=application/x-bittorrent",
+              "guid": "FileList-3305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-403",
+              "pubDate": "Sat, 31 Oct 2026 22:00:00 +0000",
+              "size": "8589937897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 532,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/2/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/4361bffaea2feb75f52db4d90a22e5577ae7960f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        },
+        {
+          "site": "filelist-clock/33a08ce1dec3834cc2812bcd36eee656d4f1f53a",
+          "step": "site"
+        },
+        {
+          "at": 1797894155,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:03:35 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:07 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:03:35Z",
+            "initialFailure": "2026-12-21T23:02:35Z",
+            "mostRecentFailure": "2026-12-21T23:02:35Z"
+          },
+          "items": null,
+          "ms": 437,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/2/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/9d105d34ded5479e72c12fd8fec5fe3b0ab05e09",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 403,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        },
+        {
+          "at": 1797894157,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:03:35 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:07 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:03:35Z",
+            "initialFailure": "2026-12-21T23:02:35Z",
+            "mostRecentFailure": "2026-12-21T23:02:35Z"
+          },
+          "items": null,
+          "ms": 325,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/2/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:03:35 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:07 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:03:35Z",
+            "initialFailure": "2026-12-21T23:02:35Z",
+            "mostRecentFailure": "2026-12-21T23:02:35Z"
+          },
+          "ms": 356,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "filelist-clock/abf18336b76c3dfd19a4ac4d2978bac73b24abed",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:07 GMT"
+            ],
+            [
+              "retry-after",
+              "54"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:03:35Z",
+            "initialFailure": "2026-12-21T23:02:35Z",
+            "mostRecentFailure": "2026-12-21T23:02:35Z"
+          },
+          "item": 0,
+          "ms": 418,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2739,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797894220,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:59 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040,100004",
+              "comments": "http://127.12.153.250:18100/details.php?id=3203",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937795 type=application/x-bittorrent",
+              "guid": "FileList-3203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-403",
+              "pubDate": "Tue, 10 Nov 2026 10:34:56 +0000",
+              "size": "8589937795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2045,100006",
+              "comments": "http://127.12.153.250:18100/details.php?id=3305",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937897 type=application/x-bittorrent",
+              "guid": "FileList-3305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-403",
+              "pubDate": "Sat, 31 Oct 2026 22:00:00 +0000",
+              "size": "8589937897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 557,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/2/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/4361bffaea2feb75f52db4d90a22e5577ae7960f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.72.71:18100/",
+      "host": "127.12.72.71",
+      "name": "c-429",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 3,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 1477,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5020,
+                      "name": "TV/Foreign",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5060,
+                      "name": "TV/Sport",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100024,
+                  "name": "Anime",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3040,
+                      "name": "Audio/Lossless",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100011,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 100029,
+                  "name": "Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                },
+                {
+                  "id": 100030,
+                  "name": "Courses",
+                  "subCategories": []
+                },
+                {
+                  "id": 100015,
+                  "name": "Cartoons",
+                  "subCategories": []
+                },
+                {
+                  "id": 100018,
+                  "name": "Various",
+                  "subCategories": []
+                },
+                {
+                  "id": 100016,
+                  "name": "Docs",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2060,
+                      "name": "Movies/3D",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2045,
+                      "name": "Movies/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2050,
+                      "name": "Movies/BluRay",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2070,
+                      "name": "Movies/DVD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2010,
+                      "name": "Movies/Foreign",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2030,
+                      "name": "Movies/SD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100025,
+                  "name": "Movies 3D",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Movies 4K",
+                  "subCategories": []
+                },
+                {
+                  "id": 100026,
+                  "name": "Movies 4K Blu-Ray",
+                  "subCategories": []
+                },
+                {
+                  "id": 100020,
+                  "name": "Movies Blu-Ray",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Movies DVD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100003,
+                  "name": "Movies DVD-RO",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Movies HD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100019,
+                  "name": "Movies HD-RO",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Movies SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "FLAC",
+                  "subCategories": []
+                },
+                {
+                  "id": 1000,
+                  "name": "Console",
+                  "subCategories": []
+                },
+                {
+                  "id": 100010,
+                  "name": "Games Console",
+                  "subCategories": []
+                },
+                {
+                  "id": 4000,
+                  "name": "PC",
+                  "subCategories": [
+                    {
+                      "id": 4050,
+                      "name": "PC/Games",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 4040,
+                      "name": "PC/Mobile-Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100009,
+                  "name": "Games PC",
+                  "subCategories": []
+                },
+                {
+                  "id": 100031,
+                  "name": "K-Drama",
+                  "subCategories": []
+                },
+                {
+                  "id": 100017,
+                  "name": "Linux",
+                  "subCategories": []
+                },
+                {
+                  "id": 100022,
+                  "name": "Mobile",
+                  "subCategories": []
+                },
+                {
+                  "id": 100008,
+                  "name": "Apps",
+                  "subCategories": []
+                },
+                {
+                  "id": 100028,
+                  "name": "RO Dubbed",
+                  "subCategories": []
+                },
+                {
+                  "id": 100028,
+                  "name": "RO Dubbed",
+                  "subCategories": []
+                },
+                {
+                  "id": 100027,
+                  "name": "TV-Series 4K",
+                  "subCategories": []
+                },
+                {
+                  "id": 100021,
+                  "name": "TV-Series HD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100023,
+                  "name": "TV-Series SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100013,
+                  "name": "Sport",
+                  "subCategories": []
+                },
+                {
+                  "id": 100012,
+                  "name": "Videoclips",
+                  "subCategories": []
+                },
+                {
+                  "id": 6000,
+                  "name": "XXX",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "XXX",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "imdbId",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.72.71:18100/"
+              ],
+              [
+                "username",
+                "dredgruser"
+              ],
+              [
+                "passkey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/4e9c199bba38b8122ca861a35df1815e0e7ba5e0",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=latest-torrents"
+            }
+          ]
+        },
+        {
+          "at": 1797894225,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:59 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040,100004",
+              "comments": "http://127.12.72.71:18100/details.php?id=3203",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937795 type=application/x-bittorrent",
+              "guid": "FileList-3203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-429",
+              "pubDate": "Tue, 10 Nov 2026 10:34:56 +0000",
+              "size": "8589937795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2045,100006",
+              "comments": "http://127.12.72.71:18100/details.php?id=3305",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937897 type=application/x-bittorrent",
+              "guid": "FileList-3305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-429",
+              "pubDate": "Sat, 31 Oct 2026 22:00:00 +0000",
+              "size": "8589937897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 1530,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/3/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/4e9c199bba38b8122ca861a35df1815e0e7ba5e0",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        },
+        {
+          "site": "filelist-clock/7a5ee38410ed92aa797ccbb082af3237b697ab3d",
+          "step": "site"
+        },
+        {
+          "at": 1797894228,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:03:48 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:59 GMT"
+            ],
+            [
+              "retry-after",
+              "3600"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:03:48Z",
+            "initialFailure": "2026-12-21T23:03:48Z",
+            "mostRecentFailure": "2026-12-21T23:03:48Z"
+          },
+          "items": null,
+          "ms": 768,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/3/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/b9fc73beeb7ccadbb6af89a239e210a1e9ef991d",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 429,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        },
+        {
+          "at": 1797894230,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:03:48 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:59 GMT"
+            ],
+            [
+              "retry-after",
+              "3597"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:03:48Z",
+            "initialFailure": "2026-12-21T23:03:48Z",
+            "mostRecentFailure": "2026-12-21T23:03:48Z"
+          },
+          "items": null,
+          "ms": 949,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/3/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:03:48 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:59 GMT"
+            ],
+            [
+              "retry-after",
+              "3595"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:03:48Z",
+            "initialFailure": "2026-12-21T23:03:48Z",
+            "mostRecentFailure": "2026-12-21T23:03:48Z"
+          },
+          "ms": 516,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "filelist-clock/c141bc80f2bbd8722ae7d86e1f91b3a802e486bb",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:59 GMT"
+            ],
+            [
+              "retry-after",
+              "3593"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:03:48Z",
+            "initialFailure": "2026-12-21T23:03:48Z",
+            "mostRecentFailure": "2026-12-21T23:03:48Z"
+          },
+          "item": 0,
+          "ms": 395,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3533,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797897833,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:50 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040,100004",
+              "comments": "http://127.12.72.71:18100/details.php?id=3203",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937795 type=application/x-bittorrent",
+              "guid": "FileList-3203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-429",
+              "pubDate": "Tue, 10 Nov 2026 10:34:56 +0000",
+              "size": "8589937795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2045,100006",
+              "comments": "http://127.12.72.71:18100/details.php?id=3305",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937897 type=application/x-bittorrent",
+              "guid": "FileList-3305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-429",
+              "pubDate": "Sat, 31 Oct 2026 22:00:00 +0000",
+              "size": "8589937897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 933,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/3/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/4e9c199bba38b8122ca861a35df1815e0e7ba5e0",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.158.208:18100/",
+      "host": "127.12.158.208",
+      "name": "c-429-after",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 4,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 530,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5020,
+                      "name": "TV/Foreign",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5060,
+                      "name": "TV/Sport",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100024,
+                  "name": "Anime",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3040,
+                      "name": "Audio/Lossless",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100011,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 100029,
+                  "name": "Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                },
+                {
+                  "id": 100030,
+                  "name": "Courses",
+                  "subCategories": []
+                },
+                {
+                  "id": 100015,
+                  "name": "Cartoons",
+                  "subCategories": []
+                },
+                {
+                  "id": 100018,
+                  "name": "Various",
+                  "subCategories": []
+                },
+                {
+                  "id": 100016,
+                  "name": "Docs",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2060,
+                      "name": "Movies/3D",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2045,
+                      "name": "Movies/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2050,
+                      "name": "Movies/BluRay",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2070,
+                      "name": "Movies/DVD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2010,
+                      "name": "Movies/Foreign",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2030,
+                      "name": "Movies/SD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100025,
+                  "name": "Movies 3D",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Movies 4K",
+                  "subCategories": []
+                },
+                {
+                  "id": 100026,
+                  "name": "Movies 4K Blu-Ray",
+                  "subCategories": []
+                },
+                {
+                  "id": 100020,
+                  "name": "Movies Blu-Ray",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Movies DVD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100003,
+                  "name": "Movies DVD-RO",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Movies HD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100019,
+                  "name": "Movies HD-RO",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Movies SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "FLAC",
+                  "subCategories": []
+                },
+                {
+                  "id": 1000,
+                  "name": "Console",
+                  "subCategories": []
+                },
+                {
+                  "id": 100010,
+                  "name": "Games Console",
+                  "subCategories": []
+                },
+                {
+                  "id": 4000,
+                  "name": "PC",
+                  "subCategories": [
+                    {
+                      "id": 4050,
+                      "name": "PC/Games",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 4040,
+                      "name": "PC/Mobile-Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100009,
+                  "name": "Games PC",
+                  "subCategories": []
+                },
+                {
+                  "id": 100031,
+                  "name": "K-Drama",
+                  "subCategories": []
+                },
+                {
+                  "id": 100017,
+                  "name": "Linux",
+                  "subCategories": []
+                },
+                {
+                  "id": 100022,
+                  "name": "Mobile",
+                  "subCategories": []
+                },
+                {
+                  "id": 100008,
+                  "name": "Apps",
+                  "subCategories": []
+                },
+                {
+                  "id": 100028,
+                  "name": "RO Dubbed",
+                  "subCategories": []
+                },
+                {
+                  "id": 100028,
+                  "name": "RO Dubbed",
+                  "subCategories": []
+                },
+                {
+                  "id": 100027,
+                  "name": "TV-Series 4K",
+                  "subCategories": []
+                },
+                {
+                  "id": 100021,
+                  "name": "TV-Series HD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100023,
+                  "name": "TV-Series SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100013,
+                  "name": "Sport",
+                  "subCategories": []
+                },
+                {
+                  "id": 100012,
+                  "name": "Videoclips",
+                  "subCategories": []
+                },
+                {
+                  "id": 6000,
+                  "name": "XXX",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "XXX",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "imdbId",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.158.208:18100/"
+              ],
+              [
+                "username",
+                "dredgruser"
+              ],
+              [
+                "passkey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/a67cd4fd6fe183624e93893840759904422a023b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=latest-torrents"
+            }
+          ]
+        },
+        {
+          "at": 1797897838,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:50 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040,100004",
+              "comments": "http://127.12.158.208:18100/details.php?id=3203",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937795 type=application/x-bittorrent",
+              "guid": "FileList-3203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-429-after",
+              "pubDate": "Tue, 10 Nov 2026 10:34:56 +0000",
+              "size": "8589937795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2045,100006",
+              "comments": "http://127.12.158.208:18100/details.php?id=3305",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937897 type=application/x-bittorrent",
+              "guid": "FileList-3305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-429-after",
+              "pubDate": "Sat, 31 Oct 2026 22:00:00 +0000",
+              "size": "8589937897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 1515,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/4/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/a67cd4fd6fe183624e93893840759904422a023b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        },
+        {
+          "site": "filelist-clock/3580345f0daf126d091e8955ba74381728dab7c5",
+          "step": "site"
+        },
+        {
+          "at": 1797897841,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:09:01 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:50 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:09:01Z",
+            "initialFailure": "2026-12-22T00:04:01Z",
+            "mostRecentFailure": "2026-12-22T00:04:01Z"
+          },
+          "items": null,
+          "ms": 474,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/4/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/b9fc73beeb7ccadbb6af89a239e210a1e9ef991d",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        },
+        {
+          "at": 1797897843,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:09:01 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:50 GMT"
+            ],
+            [
+              "retry-after",
+              "298"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:09:01Z",
+            "initialFailure": "2026-12-22T00:04:01Z",
+            "mostRecentFailure": "2026-12-22T00:04:01Z"
+          },
+          "items": null,
+          "ms": 341,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/4/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:09:01 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:50 GMT"
+            ],
+            [
+              "retry-after",
+              "296"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:09:01Z",
+            "initialFailure": "2026-12-22T00:04:01Z",
+            "mostRecentFailure": "2026-12-22T00:04:01Z"
+          },
+          "ms": 328,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "filelist-clock/8c2daf409343267483f12166d6794fe57c000346",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:50 GMT"
+            ],
+            [
+              "retry-after",
+              "294"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:09:01Z",
+            "initialFailure": "2026-12-22T00:04:01Z",
+            "mostRecentFailure": "2026-12-22T00:04:01Z"
+          },
+          "item": 0,
+          "ms": 344,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3562,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797898146,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:42 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040,100004",
+              "comments": "http://127.12.158.208:18100/details.php?id=3203",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937795 type=application/x-bittorrent",
+              "guid": "FileList-3203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-429-after",
+              "pubDate": "Tue, 10 Nov 2026 10:34:56 +0000",
+              "size": "8589937795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2045,100006",
+              "comments": "http://127.12.158.208:18100/details.php?id=3305",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937897 type=application/x-bittorrent",
+              "guid": "FileList-3305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-429-after",
+              "pubDate": "Sat, 31 Oct 2026 22:00:00 +0000",
+              "size": "8589937897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 518,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/4/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/a67cd4fd6fe183624e93893840759904422a023b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.77.130:18100/",
+      "host": "127.12.77.130",
+      "name": "c-503",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 5,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 429,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5020,
+                      "name": "TV/Foreign",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5060,
+                      "name": "TV/Sport",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100024,
+                  "name": "Anime",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3040,
+                      "name": "Audio/Lossless",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100011,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 100029,
+                  "name": "Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                },
+                {
+                  "id": 100030,
+                  "name": "Courses",
+                  "subCategories": []
+                },
+                {
+                  "id": 100015,
+                  "name": "Cartoons",
+                  "subCategories": []
+                },
+                {
+                  "id": 100018,
+                  "name": "Various",
+                  "subCategories": []
+                },
+                {
+                  "id": 100016,
+                  "name": "Docs",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2060,
+                      "name": "Movies/3D",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2045,
+                      "name": "Movies/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2050,
+                      "name": "Movies/BluRay",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2070,
+                      "name": "Movies/DVD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2010,
+                      "name": "Movies/Foreign",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2030,
+                      "name": "Movies/SD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100025,
+                  "name": "Movies 3D",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Movies 4K",
+                  "subCategories": []
+                },
+                {
+                  "id": 100026,
+                  "name": "Movies 4K Blu-Ray",
+                  "subCategories": []
+                },
+                {
+                  "id": 100020,
+                  "name": "Movies Blu-Ray",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Movies DVD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100003,
+                  "name": "Movies DVD-RO",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Movies HD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100019,
+                  "name": "Movies HD-RO",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Movies SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "FLAC",
+                  "subCategories": []
+                },
+                {
+                  "id": 1000,
+                  "name": "Console",
+                  "subCategories": []
+                },
+                {
+                  "id": 100010,
+                  "name": "Games Console",
+                  "subCategories": []
+                },
+                {
+                  "id": 4000,
+                  "name": "PC",
+                  "subCategories": [
+                    {
+                      "id": 4050,
+                      "name": "PC/Games",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 4040,
+                      "name": "PC/Mobile-Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100009,
+                  "name": "Games PC",
+                  "subCategories": []
+                },
+                {
+                  "id": 100031,
+                  "name": "K-Drama",
+                  "subCategories": []
+                },
+                {
+                  "id": 100017,
+                  "name": "Linux",
+                  "subCategories": []
+                },
+                {
+                  "id": 100022,
+                  "name": "Mobile",
+                  "subCategories": []
+                },
+                {
+                  "id": 100008,
+                  "name": "Apps",
+                  "subCategories": []
+                },
+                {
+                  "id": 100028,
+                  "name": "RO Dubbed",
+                  "subCategories": []
+                },
+                {
+                  "id": 100028,
+                  "name": "RO Dubbed",
+                  "subCategories": []
+                },
+                {
+                  "id": 100027,
+                  "name": "TV-Series 4K",
+                  "subCategories": []
+                },
+                {
+                  "id": 100021,
+                  "name": "TV-Series HD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100023,
+                  "name": "TV-Series SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100013,
+                  "name": "Sport",
+                  "subCategories": []
+                },
+                {
+                  "id": 100012,
+                  "name": "Videoclips",
+                  "subCategories": []
+                },
+                {
+                  "id": 6000,
+                  "name": "XXX",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "XXX",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "imdbId",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.77.130:18100/"
+              ],
+              [
+                "username",
+                "dredgruser"
+              ],
+              [
+                "passkey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/157fe023f96ad6053286f9a4ae8f7331bdc11652",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=latest-torrents"
+            }
+          ]
+        },
+        {
+          "at": 1797898150,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:42 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040,100004",
+              "comments": "http://127.12.77.130:18100/details.php?id=3203",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937795 type=application/x-bittorrent",
+              "guid": "FileList-3203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-503",
+              "pubDate": "Tue, 10 Nov 2026 10:34:56 +0000",
+              "size": "8589937795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2045,100006",
+              "comments": "http://127.12.77.130:18100/details.php?id=3305",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937897 type=application/x-bittorrent",
+              "guid": "FileList-3305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-503",
+              "pubDate": "Sat, 31 Oct 2026 22:00:00 +0000",
+              "size": "8589937897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 540,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/5/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/157fe023f96ad6053286f9a4ae8f7331bdc11652",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        },
+        {
+          "site": "filelist-clock/00624619f8453e2a9d3697eee7fbacc5d327b468",
+          "step": "site"
+        },
+        {
+          "at": 1797898152,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:10:17 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:42 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:10:17Z",
+            "initialFailure": "2026-12-22T00:09:17Z",
+            "mostRecentFailure": "2026-12-22T00:09:17Z"
+          },
+          "items": null,
+          "ms": 5816,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/5/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/7edc599f58bb349a79392b3caf95bd04ee340031",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            },
+            {
+              "body": null,
+              "body_file": "filelist-clock/7edc599f58bb349a79392b3caf95bd04ee340031",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            },
+            {
+              "body": null,
+              "body_file": "filelist-clock/7edc599f58bb349a79392b3caf95bd04ee340031",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        },
+        {
+          "at": 1797898159,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:10:17 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:42 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:10:17Z",
+            "initialFailure": "2026-12-22T00:09:17Z",
+            "mostRecentFailure": "2026-12-22T00:09:17Z"
+          },
+          "items": null,
+          "ms": 348,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/5/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:10:17 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:42 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:10:17Z",
+            "initialFailure": "2026-12-22T00:09:17Z",
+            "mostRecentFailure": "2026-12-22T00:09:17Z"
+          },
+          "ms": 330,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "filelist-clock/095beb73f25ebbeed1fa88a7c6ea850d3fd80829",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:42 GMT"
+            ],
+            [
+              "retry-after",
+              "54"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:10:17Z",
+            "initialFailure": "2026-12-22T00:09:17Z",
+            "mostRecentFailure": "2026-12-22T00:09:17Z"
+          },
+          "item": 0,
+          "ms": 327,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3524,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797898222,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:34 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040,100004",
+              "comments": "http://127.12.77.130:18100/details.php?id=3203",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937795 type=application/x-bittorrent",
+              "guid": "FileList-3203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-503",
+              "pubDate": "Tue, 10 Nov 2026 10:34:56 +0000",
+              "size": "8589937795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2045,100006",
+              "comments": "http://127.12.77.130:18100/details.php?id=3305",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937897 type=application/x-bittorrent",
+              "guid": "FileList-3305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-503",
+              "pubDate": "Sat, 31 Oct 2026 22:00:00 +0000",
+              "size": "8589937897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 431,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/5/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/157fe023f96ad6053286f9a4ae8f7331bdc11652",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.237.39:18100/",
+      "host": "127.12.237.39",
+      "name": "c-error-200",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 6,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 479,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5070,
+                      "name": "TV/Anime",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5020,
+                      "name": "TV/Foreign",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5060,
+                      "name": "TV/Sport",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100024,
+                  "name": "Anime",
+                  "subCategories": []
+                },
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3040,
+                      "name": "Audio/Lossless",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 3020,
+                      "name": "Audio/Video",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100011,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 100029,
+                  "name": "Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                },
+                {
+                  "id": 100030,
+                  "name": "Courses",
+                  "subCategories": []
+                },
+                {
+                  "id": 100015,
+                  "name": "Cartoons",
+                  "subCategories": []
+                },
+                {
+                  "id": 100018,
+                  "name": "Various",
+                  "subCategories": []
+                },
+                {
+                  "id": 100016,
+                  "name": "Docs",
+                  "subCategories": []
+                },
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2060,
+                      "name": "Movies/3D",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2045,
+                      "name": "Movies/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2050,
+                      "name": "Movies/BluRay",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2070,
+                      "name": "Movies/DVD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2010,
+                      "name": "Movies/Foreign",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2030,
+                      "name": "Movies/SD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100025,
+                  "name": "Movies 3D",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Movies 4K",
+                  "subCategories": []
+                },
+                {
+                  "id": 100026,
+                  "name": "Movies 4K Blu-Ray",
+                  "subCategories": []
+                },
+                {
+                  "id": 100020,
+                  "name": "Movies Blu-Ray",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Movies DVD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100003,
+                  "name": "Movies DVD-RO",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Movies HD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100019,
+                  "name": "Movies HD-RO",
+                  "subCategories": []
+                },
+                {
+                  "id": 100001,
+                  "name": "Movies SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "FLAC",
+                  "subCategories": []
+                },
+                {
+                  "id": 1000,
+                  "name": "Console",
+                  "subCategories": []
+                },
+                {
+                  "id": 100010,
+                  "name": "Games Console",
+                  "subCategories": []
+                },
+                {
+                  "id": 4000,
+                  "name": "PC",
+                  "subCategories": [
+                    {
+                      "id": 4050,
+                      "name": "PC/Games",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 4040,
+                      "name": "PC/Mobile-Other",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100009,
+                  "name": "Games PC",
+                  "subCategories": []
+                },
+                {
+                  "id": 100031,
+                  "name": "K-Drama",
+                  "subCategories": []
+                },
+                {
+                  "id": 100017,
+                  "name": "Linux",
+                  "subCategories": []
+                },
+                {
+                  "id": 100022,
+                  "name": "Mobile",
+                  "subCategories": []
+                },
+                {
+                  "id": 100008,
+                  "name": "Apps",
+                  "subCategories": []
+                },
+                {
+                  "id": 100028,
+                  "name": "RO Dubbed",
+                  "subCategories": []
+                },
+                {
+                  "id": 100028,
+                  "name": "RO Dubbed",
+                  "subCategories": []
+                },
+                {
+                  "id": 100027,
+                  "name": "TV-Series 4K",
+                  "subCategories": []
+                },
+                {
+                  "id": 100021,
+                  "name": "TV-Series HD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100023,
+                  "name": "TV-Series SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 100013,
+                  "name": "Sport",
+                  "subCategories": []
+                },
+                {
+                  "id": 100012,
+                  "name": "Videoclips",
+                  "subCategories": []
+                },
+                {
+                  "id": 6000,
+                  "name": "XXX",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "XXX",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 100,
+              "movieSearchParams": [
+                "q",
+                "imdbId"
+              ],
+              "musicSearchParams": [
+                "q"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "imdbId",
+                "season",
+                "ep"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.237.39:18100/"
+              ],
+              [
+                "username",
+                "dredgruser"
+              ],
+              [
+                "passkey",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/23ac1a8f3c63014236114f85da8eab0711fc7130",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=latest-torrents"
+            }
+          ]
+        },
+        {
+          "at": 1797898226,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:34 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040,100004",
+              "comments": "http://127.12.237.39:18100/details.php?id=3203",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937795 type=application/x-bittorrent",
+              "guid": "FileList-3203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-error-200",
+              "pubDate": "Tue, 10 Nov 2026 10:34:56 +0000",
+              "size": "8589937795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2045,100006",
+              "comments": "http://127.12.237.39:18100/details.php?id=3305",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937897 type=application/x-bittorrent",
+              "guid": "FileList-3305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-error-200",
+              "pubDate": "Sat, 31 Oct 2026 22:00:00 +0000",
+              "size": "8589937897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 814,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/6/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/23ac1a8f3c63014236114f85da8eab0711fc7130",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        },
+        {
+          "site": "filelist-clock/64fcc1162060c25e38221bd9e108f016aa05dca4",
+          "step": "site"
+        },
+        {
+          "at": 1797898228,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:11:29 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:34 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:11:29Z",
+            "initialFailure": "2026-12-22T00:10:29Z",
+            "mostRecentFailure": "2026-12-22T00:10:29Z"
+          },
+          "items": null,
+          "ms": 941,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/6/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/d142809e2369ea26c5c6571796a918b039d7785b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        },
+        {
+          "at": 1797898231,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:11:29 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:34 GMT"
+            ],
+            [
+              "retry-after",
+              "57"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:11:29Z",
+            "initialFailure": "2026-12-22T00:10:29Z",
+            "mostRecentFailure": "2026-12-22T00:10:29Z"
+          },
+          "items": null,
+          "ms": 1038,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/6/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:11:29 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:34 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:11:29Z",
+            "initialFailure": "2026-12-22T00:10:29Z",
+            "mostRecentFailure": "2026-12-22T00:10:29Z"
+          },
+          "ms": 315,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "filelist-clock/f311011f52158d6d5d5911e237cbde1e848b2de3",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:34 GMT"
+            ],
+            [
+              "retry-after",
+              "54"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:11:29Z",
+            "initialFailure": "2026-12-22T00:10:29Z",
+            "mostRecentFailure": "2026-12-22T00:10:29Z"
+          },
+          "item": 0,
+          "ms": 324,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3519,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797898294,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:29:26 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040,100004",
+              "comments": "http://127.12.237.39:18100/details.php?id=3203",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937795 type=application/x-bittorrent",
+              "guid": "FileList-3203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-error-200",
+              "pubDate": "Tue, 10 Nov 2026 10:34:56 +0000",
+              "size": "8589937795",
+              "title": "Some Film 2019 1080p BluRay x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "Drama, Thriller",
+              "attr:grabs": "140",
+              "attr:imdb": "0111161",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "172800",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "category": "2045,100006",
+              "comments": "http://127.12.237.39:18100/details.php?id=3305",
+              "description": "Drama, Thriller",
+              "enclosure": "length=8589937897 type=application/x-bittorrent",
+              "guid": "FileList-3305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private filelist-c-error-200",
+              "pubDate": "Sat, 31 Oct 2026 22:00:00 +0000",
+              "size": "8589937897",
+              "title": "Some Film 2019 2160p Remux"
+            }
+          ],
+          "ms": 1264,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "query": "/6/api?t=search&q=film&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "filelist-clock/23ac1a8f3c63014236114f85da8eab0711fc7130",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "authorization",
+                  "Basic ZHJlZGdydXNlcjpkcmVkZ3ItcGFzc2tleS1mYWtlLTAwMDAtMDAwMQ=="
+                ],
+                [
+                  "accept",
+                  "application/json"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api.php?action=search-torrents&type=name&query=film"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "implementation": "FileList",
+  "prowlarr": "3.2.1.5871",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5070,
+              "name": "TV/Anime",
+              "subCategories": []
+            },
+            {
+              "id": 5020,
+              "name": "TV/Foreign",
+              "subCategories": []
+            },
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100024,
+          "name": "Anime",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3040,
+              "name": "Audio/Lossless",
+              "subCategories": []
+            },
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100011,
+          "name": "Music",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 100029,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100030,
+          "name": "Courses",
+          "subCategories": []
+        },
+        {
+          "id": 100015,
+          "name": "Cartoons",
+          "subCategories": []
+        },
+        {
+          "id": 100018,
+          "name": "Various",
+          "subCategories": []
+        },
+        {
+          "id": 100016,
+          "name": "Docs",
+          "subCategories": []
+        },
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2060,
+              "name": "Movies/3D",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            },
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            },
+            {
+              "id": 2010,
+              "name": "Movies/Foreign",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100025,
+          "name": "Movies 3D",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "Movies 4K",
+          "subCategories": []
+        },
+        {
+          "id": 100026,
+          "name": "Movies 4K Blu-Ray",
+          "subCategories": []
+        },
+        {
+          "id": 100020,
+          "name": "Movies Blu-Ray",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "Movies DVD",
+          "subCategories": []
+        },
+        {
+          "id": 100003,
+          "name": "Movies DVD-RO",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "Movies HD",
+          "subCategories": []
+        },
+        {
+          "id": 100019,
+          "name": "Movies HD-RO",
+          "subCategories": []
+        },
+        {
+          "id": 100001,
+          "name": "Movies SD",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "FLAC",
+          "subCategories": []
+        },
+        {
+          "id": 1000,
+          "name": "Console",
+          "subCategories": []
+        },
+        {
+          "id": 100010,
+          "name": "Games Console",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            },
+            {
+              "id": 4040,
+              "name": "PC/Mobile-Other",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100009,
+          "name": "Games PC",
+          "subCategories": []
+        },
+        {
+          "id": 100031,
+          "name": "K-Drama",
+          "subCategories": []
+        },
+        {
+          "id": 100017,
+          "name": "Linux",
+          "subCategories": []
+        },
+        {
+          "id": 100022,
+          "name": "Mobile",
+          "subCategories": []
+        },
+        {
+          "id": 100008,
+          "name": "Apps",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": "RO Dubbed",
+          "subCategories": []
+        },
+        {
+          "id": 100028,
+          "name": "RO Dubbed",
+          "subCategories": []
+        },
+        {
+          "id": 100027,
+          "name": "TV-Series 4K",
+          "subCategories": []
+        },
+        {
+          "id": 100021,
+          "name": "TV-Series HD",
+          "subCategories": []
+        },
+        {
+          "id": 100023,
+          "name": "TV-Series SD",
+          "subCategories": []
+        },
+        {
+          "id": 100013,
+          "name": "Sport",
+          "subCategories": []
+        },
+        {
+          "id": 100012,
+          "name": "Videoclips",
+          "subCategories": []
+        },
+        {
+          "id": 6000,
+          "name": "XXX",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "XXX",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 100,
+      "movieSearchParams": [
+        "q",
+        "imdbId"
+      ],
+      "musicSearchParams": [
+        "q"
+      ],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "imdbId",
+        "season",
+        "ep"
+      ]
+    },
+    "configContract": "FileListSettings",
+    "definitionName": "FileList.io",
+    "description": "FileList (FL) is a ROMANIAN Private Torrent Tracker for 0DAY / GENERAL",
+    "downloadClientId": 0,
+    "enable": false,
+    "encoding": "Unicode (UTF-8)",
+    "fields": [
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 0,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": false,
+        "helpText": "Site Username",
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 1,
+        "privacy": "userName",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpText": "Site Passkey (This is the alphanumeric string in the tracker url shown in your download client)",
+        "isFloat": false,
+        "label": "Pass Key",
+        "name": "passkey",
+        "order": 2,
+        "privacy": "password",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "helpText": "Search freeleech releases only",
+        "isFloat": false,
+        "label": "Freeleech Only",
+        "name": "freeleechOnly",
+        "order": 3,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 4,
+        "privacy": "normal",
+        "type": "number",
+        "value": 150
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 6,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 10,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 11,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 12,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "FileList",
+    "implementationName": "FileList.io",
+    "indexerUrls": [
+      "https://filelist.io/",
+      "https://thefl.org/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#filelist.io",
+    "language": "en-US",
+    "legacyUrls": [
+      "https://filelist.io",
+      "https://filelist.ro/",
+      "http://filelist.ro/",
+      "http://flro.org/",
+      "https://flro.org/"
+    ],
+    "name": "FileList.io",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "filelist io",
+    "supportsPagination": false,
+    "supportsRedirect": true,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "stored_settings": [
+    "baseSettings",
+    "baseUrl",
+    "freeleechOnly",
+    "passkey",
+    "torrentBaseSettings",
+    "username"
+  ],
+  "tracker": "filelist"
+}

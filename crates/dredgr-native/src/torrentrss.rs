@@ -67,7 +67,7 @@ pub const SPEC: Spec = Spec {
     links: &[],
     privacy: Privacy::Public,
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &[
         "torrentrss-shape-per-answer",
         "torrentrss-stable-guid",

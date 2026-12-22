@@ -1,0 +1,5392 @@
+{
+  "cases": [
+    {
+      "name": "c-401",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-red-key-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "redacted-clock/96e493cd1b37c3e99f8af3b0c5edf761583cefbe",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-403",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-red-key-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "redacted-clock/06b0d3610471477fbaefe72fb94a28c06aa1cc75",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-red-key-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "redacted-clock/8e9225f6b895fd7aa5c45b29dac1541587352f12",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-red-key-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "redacted-clock/8cf141e3d43e14f512a8a7f76bf11e8d1b4652a1",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-503",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-red-key-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "redacted-clock/0d640e50a1823c5aa0d23977dfc82c7cbc44d94d",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-key-revoked",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-red-key-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "redacted-clock/b6b78d6627cf5bef12f2deec8246aa8095cc9cc0",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
+  "clock_offset_s": 5053,
+  "digest": "bac65f7748e3084690ad8124361a3f12c2051265",
+  "groups": [
+    {
+      "base": "http://127.12.62.67:18100/",
+      "host": "127.12.62.67",
+      "name": "c-401",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-red-key-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 1,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 1168,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3030,
+                      "name": "Audio/Audiobook",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 4000,
+                  "name": "PC",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Applications",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7020,
+                      "name": "Books/EBook",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100003,
+                  "name": "E-Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Audiobooks",
+                  "subCategories": []
+                },
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "E-Learning Videos",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Comedy",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Comics",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [],
+              "musicSearchParams": [
+                "q",
+                "artist",
+                "album",
+                "year"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.62.67:18100/"
+              ],
+              [
+                "apikey",
+                "********"
+              ],
+              [
+                "useFreeleechToken",
+                0
+              ],
+              [
+                "freeloadOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1797892894,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.62.67:18100/torrents.php?id=901&torrentid=9102",
+              "description": "",
+              "enclosure": "length=345687102 type=application/x-bittorrent",
+              "guid": "http://127.12.62.67:18100/torrents.php?id=901&torrentid=9102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-401",
+              "pubDate": "Thu, 12 Nov 2026 08:00:00 +0000",
+              "size": "345687102",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC 24bit Lossless / WEB]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.62.67:18100/torrents.php?id=901&torrentid=9101",
+              "description": "",
+              "enclosure": "length=345687101 type=application/x-bittorrent",
+              "guid": "http://127.12.62.67:18100/torrents.php?id=901&torrentid=9101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-401",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687101",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC Lossless / CD / Log (100%) / Cue]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.62.67:18100/torrents.php?id=901&torrentid=9104",
+              "description": "",
+              "enclosure": "length=345687104 type=application/x-bittorrent",
+              "guid": "http://127.12.62.67:18100/torrents.php?id=901&torrentid=9104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-401",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687104",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 V0 (VBR) / Vinyl]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.62.67:18100/torrents.php?id=901&torrentid=9103",
+              "description": "",
+              "enclosure": "length=345687103 type=application/x-bittorrent",
+              "guid": "http://127.12.62.67:18100/torrents.php?id=901&torrentid=9103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-401",
+              "pubDate": "Sun, 01 Nov 2026 00:00:00 +0000",
+              "size": "345687103",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 320 / CD / Log (-30%)]"
+            }
+          ],
+          "ms": 1033,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "site": "redacted-clock/96e493cd1b37c3e99f8af3b0c5edf761583cefbe",
+          "step": "site"
+        },
+        {
+          "at": 1797892896,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/21/2026 11:42:40 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T22:42:40Z",
+            "initialFailure": "2026-12-21T22:41:40Z",
+            "mostRecentFailure": "2026-12-21T22:41:40Z"
+          },
+          "items": null,
+          "ms": 4450,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/bd2d46ce64a4c8f3c05ad375abd35f377a842d8b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": null,
+              "body_file": "redacted-clock/bd2d46ce64a4c8f3c05ad375abd35f377a842d8b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "at": 1797892902,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/21/2026 11:42:40 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T22:42:40Z",
+            "initialFailure": "2026-12-21T22:41:40Z",
+            "mostRecentFailure": "2026-12-21T22:41:40Z"
+          },
+          "items": null,
+          "ms": 315,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/21/2026 11:42:40 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T22:42:40Z",
+            "initialFailure": "2026-12-21T22:41:40Z",
+            "mostRecentFailure": "2026-12-21T22:41:40Z"
+          },
+          "ms": 304,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "redacted-clock/18bc577243a5ac136b3b2f578b2651f30260c9e6",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "retry-after",
+              "54"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T22:42:40Z",
+            "initialFailure": "2026-12-21T22:41:40Z",
+            "mostRecentFailure": "2026-12-21T22:41:40Z"
+          },
+          "item": 0,
+          "ms": 328,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3510,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797892965,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:07 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.62.67:18100/torrents.php?id=901&torrentid=9102",
+              "description": "",
+              "enclosure": "length=345687102 type=application/x-bittorrent",
+              "guid": "http://127.12.62.67:18100/torrents.php?id=901&torrentid=9102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-401",
+              "pubDate": "Thu, 12 Nov 2026 08:00:00 +0000",
+              "size": "345687102",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC 24bit Lossless / WEB]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.62.67:18100/torrents.php?id=901&torrentid=9101",
+              "description": "",
+              "enclosure": "length=345687101 type=application/x-bittorrent",
+              "guid": "http://127.12.62.67:18100/torrents.php?id=901&torrentid=9101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-401",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687101",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC Lossless / CD / Log (100%) / Cue]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.62.67:18100/torrents.php?id=901&torrentid=9104",
+              "description": "",
+              "enclosure": "length=345687104 type=application/x-bittorrent",
+              "guid": "http://127.12.62.67:18100/torrents.php?id=901&torrentid=9104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-401",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687104",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 V0 (VBR) / Vinyl]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.62.67:18100/torrents.php?id=901&torrentid=9103",
+              "description": "",
+              "enclosure": "length=345687103 type=application/x-bittorrent",
+              "guid": "http://127.12.62.67:18100/torrents.php?id=901&torrentid=9103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-401",
+              "pubDate": "Sun, 01 Nov 2026 00:00:00 +0000",
+              "size": "345687103",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 320 / CD / Log (-30%)]"
+            }
+          ],
+          "ms": 367,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/1/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.234.253:18100/",
+      "host": "127.12.234.253",
+      "name": "c-403",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-red-key-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 2,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 347,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3030,
+                      "name": "Audio/Audiobook",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 4000,
+                  "name": "PC",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Applications",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7020,
+                      "name": "Books/EBook",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100003,
+                  "name": "E-Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Audiobooks",
+                  "subCategories": []
+                },
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "E-Learning Videos",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Comedy",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Comics",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [],
+              "musicSearchParams": [
+                "q",
+                "artist",
+                "album",
+                "year"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.234.253:18100/"
+              ],
+              [
+                "apikey",
+                "********"
+              ],
+              [
+                "useFreeleechToken",
+                0
+              ],
+              [
+                "freeloadOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1797892968,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:07 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.234.253:18100/torrents.php?id=901&torrentid=9102",
+              "description": "",
+              "enclosure": "length=345687102 type=application/x-bittorrent",
+              "guid": "http://127.12.234.253:18100/torrents.php?id=901&torrentid=9102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-403",
+              "pubDate": "Thu, 12 Nov 2026 08:00:00 +0000",
+              "size": "345687102",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC 24bit Lossless / WEB]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.234.253:18100/torrents.php?id=901&torrentid=9101",
+              "description": "",
+              "enclosure": "length=345687101 type=application/x-bittorrent",
+              "guid": "http://127.12.234.253:18100/torrents.php?id=901&torrentid=9101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-403",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687101",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC Lossless / CD / Log (100%) / Cue]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.234.253:18100/torrents.php?id=901&torrentid=9104",
+              "description": "",
+              "enclosure": "length=345687104 type=application/x-bittorrent",
+              "guid": "http://127.12.234.253:18100/torrents.php?id=901&torrentid=9104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-403",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687104",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 V0 (VBR) / Vinyl]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.234.253:18100/torrents.php?id=901&torrentid=9103",
+              "description": "",
+              "enclosure": "length=345687103 type=application/x-bittorrent",
+              "guid": "http://127.12.234.253:18100/torrents.php?id=901&torrentid=9103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-403",
+              "pubDate": "Sun, 01 Nov 2026 00:00:00 +0000",
+              "size": "345687103",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 320 / CD / Log (-30%)]"
+            }
+          ],
+          "ms": 1484,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "site": "redacted-clock/06b0d3610471477fbaefe72fb94a28c06aa1cc75",
+          "step": "site"
+        },
+        {
+          "at": 1797892971,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/21/2026 11:43:53 PM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:07 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T22:43:53Z",
+            "initialFailure": "2026-12-21T22:42:53Z",
+            "mostRecentFailure": "2026-12-21T22:42:53Z"
+          },
+          "items": null,
+          "ms": 1518,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/ed3f8ac849db4af7d62282503f29109701b3ecd7",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 403,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "at": 1797892974,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/21/2026 11:43:53 PM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:07 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T22:43:53Z",
+            "initialFailure": "2026-12-21T22:42:53Z",
+            "mostRecentFailure": "2026-12-21T22:42:53Z"
+          },
+          "items": null,
+          "ms": 316,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/21/2026 11:43:53 PM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:07 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T22:43:53Z",
+            "initialFailure": "2026-12-21T22:42:53Z",
+            "mostRecentFailure": "2026-12-21T22:42:53Z"
+          },
+          "ms": 311,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "redacted-clock/b5a9f78132c9eaa4f84023b02b1b56430b3bf150",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:07 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T22:43:53Z",
+            "initialFailure": "2026-12-21T22:42:53Z",
+            "mostRecentFailure": "2026-12-21T22:42:53Z"
+          },
+          "item": 0,
+          "ms": 312,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3508,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797893038,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:23:00 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.234.253:18100/torrents.php?id=901&torrentid=9102",
+              "description": "",
+              "enclosure": "length=345687102 type=application/x-bittorrent",
+              "guid": "http://127.12.234.253:18100/torrents.php?id=901&torrentid=9102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-403",
+              "pubDate": "Thu, 12 Nov 2026 08:00:00 +0000",
+              "size": "345687102",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC 24bit Lossless / WEB]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.234.253:18100/torrents.php?id=901&torrentid=9101",
+              "description": "",
+              "enclosure": "length=345687101 type=application/x-bittorrent",
+              "guid": "http://127.12.234.253:18100/torrents.php?id=901&torrentid=9101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-403",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687101",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC Lossless / CD / Log (100%) / Cue]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.234.253:18100/torrents.php?id=901&torrentid=9104",
+              "description": "",
+              "enclosure": "length=345687104 type=application/x-bittorrent",
+              "guid": "http://127.12.234.253:18100/torrents.php?id=901&torrentid=9104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-403",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687104",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 V0 (VBR) / Vinyl]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.234.253:18100/torrents.php?id=901&torrentid=9103",
+              "description": "",
+              "enclosure": "length=345687103 type=application/x-bittorrent",
+              "guid": "http://127.12.234.253:18100/torrents.php?id=901&torrentid=9103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-403",
+              "pubDate": "Sun, 01 Nov 2026 00:00:00 +0000",
+              "size": "345687103",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 320 / CD / Log (-30%)]"
+            }
+          ],
+          "ms": 342,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/2/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.95.69:18100/",
+      "host": "127.12.95.69",
+      "name": "c-429",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-red-key-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 3,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 381,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3030,
+                      "name": "Audio/Audiobook",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 4000,
+                  "name": "PC",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Applications",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7020,
+                      "name": "Books/EBook",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100003,
+                  "name": "E-Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Audiobooks",
+                  "subCategories": []
+                },
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "E-Learning Videos",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Comedy",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Comics",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [],
+              "musicSearchParams": [
+                "q",
+                "artist",
+                "album",
+                "year"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.95.69:18100/"
+              ],
+              [
+                "apikey",
+                "********"
+              ],
+              [
+                "useFreeleechToken",
+                0
+              ],
+              [
+                "freeloadOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1797893042,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:23:00 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.95.69:18100/torrents.php?id=901&torrentid=9102",
+              "description": "",
+              "enclosure": "length=345687102 type=application/x-bittorrent",
+              "guid": "http://127.12.95.69:18100/torrents.php?id=901&torrentid=9102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-429",
+              "pubDate": "Thu, 12 Nov 2026 08:00:00 +0000",
+              "size": "345687102",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC 24bit Lossless / WEB]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.95.69:18100/torrents.php?id=901&torrentid=9101",
+              "description": "",
+              "enclosure": "length=345687101 type=application/x-bittorrent",
+              "guid": "http://127.12.95.69:18100/torrents.php?id=901&torrentid=9101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-429",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687101",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC Lossless / CD / Log (100%) / Cue]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.95.69:18100/torrents.php?id=901&torrentid=9104",
+              "description": "",
+              "enclosure": "length=345687104 type=application/x-bittorrent",
+              "guid": "http://127.12.95.69:18100/torrents.php?id=901&torrentid=9104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-429",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687104",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 V0 (VBR) / Vinyl]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.95.69:18100/torrents.php?id=901&torrentid=9103",
+              "description": "",
+              "enclosure": "length=345687103 type=application/x-bittorrent",
+              "guid": "http://127.12.95.69:18100/torrents.php?id=901&torrentid=9103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-429",
+              "pubDate": "Sun, 01 Nov 2026 00:00:00 +0000",
+              "size": "345687103",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 320 / CD / Log (-30%)]"
+            }
+          ],
+          "ms": 1478,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "site": "redacted-clock/8e9225f6b895fd7aa5c45b29dac1541587352f12",
+          "step": "site"
+        },
+        {
+          "at": 1797893045,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:44:06 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:23:00 GMT"
+            ],
+            [
+              "retry-after",
+              "3600"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:44:06Z",
+            "initialFailure": "2026-12-21T22:44:06Z",
+            "mostRecentFailure": "2026-12-21T22:44:06Z"
+          },
+          "items": null,
+          "ms": 1490,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/b71acca4524485e1e54d6698e1eef702d38f364f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 429,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "at": 1797893048,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:44:06 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:23:00 GMT"
+            ],
+            [
+              "retry-after",
+              "3598"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:44:06Z",
+            "initialFailure": "2026-12-21T22:44:06Z",
+            "mostRecentFailure": "2026-12-21T22:44:06Z"
+          },
+          "items": null,
+          "ms": 313,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:44:06 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:23:00 GMT"
+            ],
+            [
+              "retry-after",
+              "3596"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:44:06Z",
+            "initialFailure": "2026-12-21T22:44:06Z",
+            "mostRecentFailure": "2026-12-21T22:44:06Z"
+          },
+          "ms": 311,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "redacted-clock/a43f9d022a5bba033be426bb1ca9928e1be445a4",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:23:00 GMT"
+            ],
+            [
+              "retry-after",
+              "3594"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:44:06Z",
+            "initialFailure": "2026-12-21T22:44:06Z",
+            "mostRecentFailure": "2026-12-21T22:44:06Z"
+          },
+          "item": 0,
+          "ms": 316,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3505,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797896651,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:53 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.95.69:18100/torrents.php?id=901&torrentid=9102",
+              "description": "",
+              "enclosure": "length=345687102 type=application/x-bittorrent",
+              "guid": "http://127.12.95.69:18100/torrents.php?id=901&torrentid=9102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-429",
+              "pubDate": "Thu, 12 Nov 2026 08:00:00 +0000",
+              "size": "345687102",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC 24bit Lossless / WEB]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.95.69:18100/torrents.php?id=901&torrentid=9101",
+              "description": "",
+              "enclosure": "length=345687101 type=application/x-bittorrent",
+              "guid": "http://127.12.95.69:18100/torrents.php?id=901&torrentid=9101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-429",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687101",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC Lossless / CD / Log (100%) / Cue]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.95.69:18100/torrents.php?id=901&torrentid=9104",
+              "description": "",
+              "enclosure": "length=345687104 type=application/x-bittorrent",
+              "guid": "http://127.12.95.69:18100/torrents.php?id=901&torrentid=9104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-429",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687104",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 V0 (VBR) / Vinyl]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.95.69:18100/torrents.php?id=901&torrentid=9103",
+              "description": "",
+              "enclosure": "length=345687103 type=application/x-bittorrent",
+              "guid": "http://127.12.95.69:18100/torrents.php?id=901&torrentid=9103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-429",
+              "pubDate": "Sun, 01 Nov 2026 00:00:00 +0000",
+              "size": "345687103",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 320 / CD / Log (-30%)]"
+            }
+          ],
+          "ms": 334,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/3/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.51.83:18100/",
+      "host": "127.12.51.83",
+      "name": "c-429-after",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-red-key-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 4,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 332,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3030,
+                      "name": "Audio/Audiobook",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 4000,
+                  "name": "PC",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Applications",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7020,
+                      "name": "Books/EBook",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100003,
+                  "name": "E-Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Audiobooks",
+                  "subCategories": []
+                },
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "E-Learning Videos",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Comedy",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Comics",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [],
+              "musicSearchParams": [
+                "q",
+                "artist",
+                "album",
+                "year"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.51.83:18100/"
+              ],
+              [
+                "apikey",
+                "********"
+              ],
+              [
+                "useFreeleechToken",
+                0
+              ],
+              [
+                "freeloadOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1797896655,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:53 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.51.83:18100/torrents.php?id=901&torrentid=9102",
+              "description": "",
+              "enclosure": "length=345687102 type=application/x-bittorrent",
+              "guid": "http://127.12.51.83:18100/torrents.php?id=901&torrentid=9102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-429-after",
+              "pubDate": "Thu, 12 Nov 2026 08:00:00 +0000",
+              "size": "345687102",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC 24bit Lossless / WEB]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.51.83:18100/torrents.php?id=901&torrentid=9101",
+              "description": "",
+              "enclosure": "length=345687101 type=application/x-bittorrent",
+              "guid": "http://127.12.51.83:18100/torrents.php?id=901&torrentid=9101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-429-after",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687101",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC Lossless / CD / Log (100%) / Cue]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.51.83:18100/torrents.php?id=901&torrentid=9104",
+              "description": "",
+              "enclosure": "length=345687104 type=application/x-bittorrent",
+              "guid": "http://127.12.51.83:18100/torrents.php?id=901&torrentid=9104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-429-after",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687104",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 V0 (VBR) / Vinyl]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.51.83:18100/torrents.php?id=901&torrentid=9103",
+              "description": "",
+              "enclosure": "length=345687103 type=application/x-bittorrent",
+              "guid": "http://127.12.51.83:18100/torrents.php?id=901&torrentid=9103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-429-after",
+              "pubDate": "Sun, 01 Nov 2026 00:00:00 +0000",
+              "size": "345687103",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 320 / CD / Log (-30%)]"
+            }
+          ],
+          "ms": 1498,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "site": "redacted-clock/8cf141e3d43e14f512a8a7f76bf11e8d1b4652a1",
+          "step": "site"
+        },
+        {
+          "at": 1797896658,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:49:19 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:53 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:49:19Z",
+            "initialFailure": "2026-12-21T23:44:19Z",
+            "mostRecentFailure": "2026-12-21T23:44:19Z"
+          },
+          "items": null,
+          "ms": 1467,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/b71acca4524485e1e54d6698e1eef702d38f364f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "at": 1797896661,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:49:19 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:53 GMT"
+            ],
+            [
+              "retry-after",
+              "298"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:49:19Z",
+            "initialFailure": "2026-12-21T23:44:19Z",
+            "mostRecentFailure": "2026-12-21T23:44:19Z"
+          },
+          "items": null,
+          "ms": 307,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:49:19 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:53 GMT"
+            ],
+            [
+              "retry-after",
+              "296"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:49:19Z",
+            "initialFailure": "2026-12-21T23:44:19Z",
+            "mostRecentFailure": "2026-12-21T23:44:19Z"
+          },
+          "ms": 307,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "redacted-clock/2b1ebc028eebf2b9dc6477686bf1de898101f540",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:53 GMT"
+            ],
+            [
+              "retry-after",
+              "295"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:49:19Z",
+            "initialFailure": "2026-12-21T23:44:19Z",
+            "mostRecentFailure": "2026-12-21T23:44:19Z"
+          },
+          "item": 0,
+          "ms": 312,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2503,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797896963,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:46 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.51.83:18100/torrents.php?id=901&torrentid=9102",
+              "description": "",
+              "enclosure": "length=345687102 type=application/x-bittorrent",
+              "guid": "http://127.12.51.83:18100/torrents.php?id=901&torrentid=9102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-429-after",
+              "pubDate": "Thu, 12 Nov 2026 08:00:00 +0000",
+              "size": "345687102",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC 24bit Lossless / WEB]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.51.83:18100/torrents.php?id=901&torrentid=9101",
+              "description": "",
+              "enclosure": "length=345687101 type=application/x-bittorrent",
+              "guid": "http://127.12.51.83:18100/torrents.php?id=901&torrentid=9101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-429-after",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687101",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC Lossless / CD / Log (100%) / Cue]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.51.83:18100/torrents.php?id=901&torrentid=9104",
+              "description": "",
+              "enclosure": "length=345687104 type=application/x-bittorrent",
+              "guid": "http://127.12.51.83:18100/torrents.php?id=901&torrentid=9104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-429-after",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687104",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 V0 (VBR) / Vinyl]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.51.83:18100/torrents.php?id=901&torrentid=9103",
+              "description": "",
+              "enclosure": "length=345687103 type=application/x-bittorrent",
+              "guid": "http://127.12.51.83:18100/torrents.php?id=901&torrentid=9103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-429-after",
+              "pubDate": "Sun, 01 Nov 2026 00:00:00 +0000",
+              "size": "345687103",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 320 / CD / Log (-30%)]"
+            }
+          ],
+          "ms": 346,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/4/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.131.123:18100/",
+      "host": "127.12.131.123",
+      "name": "c-503",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-red-key-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 5,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 338,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3030,
+                      "name": "Audio/Audiobook",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 4000,
+                  "name": "PC",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Applications",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7020,
+                      "name": "Books/EBook",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100003,
+                  "name": "E-Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Audiobooks",
+                  "subCategories": []
+                },
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "E-Learning Videos",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Comedy",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Comics",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [],
+              "musicSearchParams": [
+                "q",
+                "artist",
+                "album",
+                "year"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.131.123:18100/"
+              ],
+              [
+                "apikey",
+                "********"
+              ],
+              [
+                "useFreeleechToken",
+                0
+              ],
+              [
+                "freeloadOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1797896967,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:46 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.131.123:18100/torrents.php?id=901&torrentid=9102",
+              "description": "",
+              "enclosure": "length=345687102 type=application/x-bittorrent",
+              "guid": "http://127.12.131.123:18100/torrents.php?id=901&torrentid=9102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-503",
+              "pubDate": "Thu, 12 Nov 2026 08:00:00 +0000",
+              "size": "345687102",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC 24bit Lossless / WEB]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.131.123:18100/torrents.php?id=901&torrentid=9101",
+              "description": "",
+              "enclosure": "length=345687101 type=application/x-bittorrent",
+              "guid": "http://127.12.131.123:18100/torrents.php?id=901&torrentid=9101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-503",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687101",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC Lossless / CD / Log (100%) / Cue]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.131.123:18100/torrents.php?id=901&torrentid=9104",
+              "description": "",
+              "enclosure": "length=345687104 type=application/x-bittorrent",
+              "guid": "http://127.12.131.123:18100/torrents.php?id=901&torrentid=9104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-503",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687104",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 V0 (VBR) / Vinyl]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.131.123:18100/torrents.php?id=901&torrentid=9103",
+              "description": "",
+              "enclosure": "length=345687103 type=application/x-bittorrent",
+              "guid": "http://127.12.131.123:18100/torrents.php?id=901&torrentid=9103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-503",
+              "pubDate": "Sun, 01 Nov 2026 00:00:00 +0000",
+              "size": "345687103",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 320 / CD / Log (-30%)]"
+            }
+          ],
+          "ms": 1506,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "site": "redacted-clock/0d640e50a1823c5aa0d23977dfc82c7cbc44d94d",
+          "step": "site"
+        },
+        {
+          "at": 1797896970,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:50:38 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:46 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:50:38Z",
+            "initialFailure": "2026-12-21T23:49:38Z",
+            "mostRecentFailure": "2026-12-21T23:49:38Z"
+          },
+          "items": null,
+          "ms": 8361,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/ce0cf216646bf06a456a97ea3b85d85ef351da9b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": null,
+              "body_file": "redacted-clock/ce0cf216646bf06a456a97ea3b85d85ef351da9b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": null,
+              "body_file": "redacted-clock/ce0cf216646bf06a456a97ea3b85d85ef351da9b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "at": 1797896980,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:50:38 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:46 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:50:38Z",
+            "initialFailure": "2026-12-21T23:49:38Z",
+            "mostRecentFailure": "2026-12-21T23:49:38Z"
+          },
+          "items": null,
+          "ms": 312,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:50:38 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:46 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:50:38Z",
+            "initialFailure": "2026-12-21T23:49:38Z",
+            "mostRecentFailure": "2026-12-21T23:49:38Z"
+          },
+          "ms": 317,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "redacted-clock/7666c6f6498af8ade96f2b4d261455f5b28aca6a",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:46 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:50:38Z",
+            "initialFailure": "2026-12-21T23:49:38Z",
+            "mostRecentFailure": "2026-12-21T23:49:38Z"
+          },
+          "item": 0,
+          "ms": 311,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2506,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797897042,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:39 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.131.123:18100/torrents.php?id=901&torrentid=9102",
+              "description": "",
+              "enclosure": "length=345687102 type=application/x-bittorrent",
+              "guid": "http://127.12.131.123:18100/torrents.php?id=901&torrentid=9102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-503",
+              "pubDate": "Thu, 12 Nov 2026 08:00:00 +0000",
+              "size": "345687102",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC 24bit Lossless / WEB]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.131.123:18100/torrents.php?id=901&torrentid=9101",
+              "description": "",
+              "enclosure": "length=345687101 type=application/x-bittorrent",
+              "guid": "http://127.12.131.123:18100/torrents.php?id=901&torrentid=9101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-503",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687101",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC Lossless / CD / Log (100%) / Cue]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.131.123:18100/torrents.php?id=901&torrentid=9104",
+              "description": "",
+              "enclosure": "length=345687104 type=application/x-bittorrent",
+              "guid": "http://127.12.131.123:18100/torrents.php?id=901&torrentid=9104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-503",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687104",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 V0 (VBR) / Vinyl]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.131.123:18100/torrents.php?id=901&torrentid=9103",
+              "description": "",
+              "enclosure": "length=345687103 type=application/x-bittorrent",
+              "guid": "http://127.12.131.123:18100/torrents.php?id=901&torrentid=9103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-503",
+              "pubDate": "Sun, 01 Nov 2026 00:00:00 +0000",
+              "size": "345687103",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 320 / CD / Log (-30%)]"
+            }
+          ],
+          "ms": 341,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/5/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.225.18:18100/",
+      "host": "127.12.225.18",
+      "name": "c-key-revoked",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-red-key-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 6,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 335,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [
+                "q"
+              ],
+              "categories": [
+                {
+                  "id": 3000,
+                  "name": "Audio",
+                  "subCategories": [
+                    {
+                      "id": 3030,
+                      "name": "Audio/Audiobook",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100001,
+                  "name": "Music",
+                  "subCategories": []
+                },
+                {
+                  "id": 4000,
+                  "name": "PC",
+                  "subCategories": []
+                },
+                {
+                  "id": 100002,
+                  "name": "Applications",
+                  "subCategories": []
+                },
+                {
+                  "id": 7000,
+                  "name": "Books",
+                  "subCategories": [
+                    {
+                      "id": 7020,
+                      "name": "Books/EBook",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 7030,
+                      "name": "Books/Comics",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 100003,
+                  "name": "E-Books",
+                  "subCategories": []
+                },
+                {
+                  "id": 100004,
+                  "name": "Audiobooks",
+                  "subCategories": []
+                },
+                {
+                  "id": 8000,
+                  "name": "Other",
+                  "subCategories": []
+                },
+                {
+                  "id": 100005,
+                  "name": "E-Learning Videos",
+                  "subCategories": []
+                },
+                {
+                  "id": 100006,
+                  "name": "Comedy",
+                  "subCategories": []
+                },
+                {
+                  "id": 100007,
+                  "name": "Comics",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [],
+              "musicSearchParams": [
+                "q",
+                "artist",
+                "album",
+                "year"
+              ],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": []
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.225.18:18100/"
+              ],
+              [
+                "apikey",
+                "********"
+              ],
+              [
+                "useFreeleechToken",
+                0
+              ],
+              [
+                "freeloadOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": true,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc"
+            }
+          ]
+        },
+        {
+          "at": 1797897046,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:39 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.225.18:18100/torrents.php?id=901&torrentid=9102",
+              "description": "",
+              "enclosure": "length=345687102 type=application/x-bittorrent",
+              "guid": "http://127.12.225.18:18100/torrents.php?id=901&torrentid=9102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-key-revoked",
+              "pubDate": "Thu, 12 Nov 2026 08:00:00 +0000",
+              "size": "345687102",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC 24bit Lossless / WEB]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.225.18:18100/torrents.php?id=901&torrentid=9101",
+              "description": "",
+              "enclosure": "length=345687101 type=application/x-bittorrent",
+              "guid": "http://127.12.225.18:18100/torrents.php?id=901&torrentid=9101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-key-revoked",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687101",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC Lossless / CD / Log (100%) / Cue]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.225.18:18100/torrents.php?id=901&torrentid=9104",
+              "description": "",
+              "enclosure": "length=345687104 type=application/x-bittorrent",
+              "guid": "http://127.12.225.18:18100/torrents.php?id=901&torrentid=9104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-key-revoked",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687104",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 V0 (VBR) / Vinyl]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.225.18:18100/torrents.php?id=901&torrentid=9103",
+              "description": "",
+              "enclosure": "length=345687103 type=application/x-bittorrent",
+              "guid": "http://127.12.225.18:18100/torrents.php?id=901&torrentid=9103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-key-revoked",
+              "pubDate": "Sun, 01 Nov 2026 00:00:00 +0000",
+              "size": "345687103",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 320 / CD / Log (-30%)]"
+            }
+          ],
+          "ms": 1487,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "site": "redacted-clock/b6b78d6627cf5bef12f2deec8246aa8095cc9cc0",
+          "step": "site"
+        },
+        {
+          "at": 1797897049,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:51:53 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:39 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:51:53Z",
+            "initialFailure": "2026-12-21T23:50:53Z",
+            "mostRecentFailure": "2026-12-21T23:50:53Z"
+          },
+          "items": null,
+          "ms": 4499,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/bd2d46ce64a4c8f3c05ad375abd35f377a842d8b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            },
+            {
+              "body": null,
+              "body_file": "redacted-clock/bd2d46ce64a4c8f3c05ad375abd35f377a842d8b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        },
+        {
+          "at": 1797897055,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:51:53 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:39 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:51:53Z",
+            "initialFailure": "2026-12-21T23:50:53Z",
+            "mostRecentFailure": "2026-12-21T23:50:53Z"
+          },
+          "items": null,
+          "ms": 303,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:51:53 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:39 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:51:53Z",
+            "initialFailure": "2026-12-21T23:50:53Z",
+            "mostRecentFailure": "2026-12-21T23:50:53Z"
+          },
+          "ms": 303,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "redacted-clock/e238c2e3eaedae067f490f188c91aba46a0dd896",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:39 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:51:53Z",
+            "initialFailure": "2026-12-21T23:50:53Z",
+            "mostRecentFailure": "2026-12-21T23:50:53Z"
+          },
+          "item": 0,
+          "ms": 305,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "redacted-clock/855e13ea49f9ba47c23caa43ddad0f8258d55aa3",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3503,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797897118,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:29:31 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.225.18:18100/torrents.php?id=901&torrentid=9102",
+              "description": "",
+              "enclosure": "length=345687102 type=application/x-bittorrent",
+              "guid": "http://127.12.225.18:18100/torrents.php?id=901&torrentid=9102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-key-revoked",
+              "pubDate": "Thu, 12 Nov 2026 08:00:00 +0000",
+              "size": "345687102",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC 24bit Lossless / WEB]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "scene",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.225.18:18100/torrents.php?id=901&torrentid=9101",
+              "description": "",
+              "enclosure": "length=345687101 type=application/x-bittorrent",
+              "guid": "http://127.12.225.18:18100/torrents.php?id=901&torrentid=9101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-key-revoked",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687101",
+              "title": "Some Artist - Some Album (2024) [Album] [FLAC Lossless / CD / Log (100%) / Cue]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech",
+              "attr:uploadvolumefactor": "1",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.225.18:18100/torrents.php?id=901&torrentid=9104",
+              "description": "",
+              "enclosure": "length=345687104 type=application/x-bittorrent",
+              "guid": "http://127.12.225.18:18100/torrents.php?id=901&torrentid=9104",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-key-revoked",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "345687104",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 V0 (VBR) / Vinyl]"
+            },
+            {
+              "attr:album": "Some Album",
+              "attr:artist": "Some Artist",
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "12",
+              "attr:genre": "",
+              "attr:grabs": "140",
+              "attr:peers": "29",
+              "attr:seeders": "25",
+              "attr:tag": "freeleech,neutralleech",
+              "attr:uploadvolumefactor": "0",
+              "attr:year": "2024",
+              "category": "3000,100001",
+              "comments": "http://127.12.225.18:18100/torrents.php?id=901&torrentid=9103",
+              "description": "",
+              "enclosure": "length=345687103 type=application/x-bittorrent",
+              "guid": "http://127.12.225.18:18100/torrents.php?id=901&torrentid=9103",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:files attr:grabs attr:peers attr:year attr:artist attr:album attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private redacted-c-key-revoked",
+              "pubDate": "Sun, 01 Nov 2026 00:00:00 +0000",
+              "size": "345687103",
+              "title": "Some Artist - Some Album (2024) [Album] [MP3 320 / CD / Log (-30%)]"
+            }
+          ],
+          "ms": 328,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "query": "/6/api?t=search&q=Some+Album&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "redacted-clock/d46e2684556bb2e911bd8ad194206202b4f1e35a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "dredgr-red-key-fake-0001"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Some+Album"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "implementation": "Redacted",
+  "prowlarr": "3.2.1.5871",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [
+        "q"
+      ],
+      "categories": [
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100001,
+          "name": "Music",
+          "subCategories": []
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": []
+        },
+        {
+          "id": 100002,
+          "name": "Applications",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": [
+            {
+              "id": 7020,
+              "name": "Books/EBook",
+              "subCategories": []
+            },
+            {
+              "id": 7030,
+              "name": "Books/Comics",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 100003,
+          "name": "E-Books",
+          "subCategories": []
+        },
+        {
+          "id": 100004,
+          "name": "Audiobooks",
+          "subCategories": []
+        },
+        {
+          "id": 8000,
+          "name": "Other",
+          "subCategories": []
+        },
+        {
+          "id": 100005,
+          "name": "E-Learning Videos",
+          "subCategories": []
+        },
+        {
+          "id": 100006,
+          "name": "Comedy",
+          "subCategories": []
+        },
+        {
+          "id": 100007,
+          "name": "Comics",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 50,
+      "limitsMax": 50,
+      "movieSearchParams": [],
+      "musicSearchParams": [
+        "q",
+        "artist",
+        "album",
+        "year"
+      ],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": []
+    },
+    "configContract": "RedactedSettings",
+    "definitionName": "Redacted",
+    "description": "REDActed (Aka.PassTheHeadPhones) is one of the most well-known music trackers.",
+    "downloadClientId": 0,
+    "enable": false,
+    "encoding": "Unicode (UTF-8)",
+    "fields": [
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 0,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": false,
+        "helpText": "API Key from the Site (Found in Settings => Access Settings)",
+        "isFloat": false,
+        "label": "API Key",
+        "name": "apikey",
+        "order": 1,
+        "privacy": "apiKey",
+        "type": "textbox",
+        "value": ""
+      },
+      {
+        "advanced": false,
+        "helpText": "When to use freeleech tokens",
+        "isFloat": false,
+        "label": "Use Freeleech Tokens",
+        "name": "useFreeleechToken",
+        "order": 2,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "Do not use tokens",
+            "name": "Never",
+            "order": 484,
+            "value": 0
+          },
+          {
+            "hint": "Use token if possible",
+            "name": "Preferred",
+            "order": 487,
+            "value": 1
+          },
+          {
+            "hint": "Abort download if unable to use token",
+            "name": "Required",
+            "order": 490,
+            "value": 2
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpTextWarning": "Search freeload torrents only. End date: 31 January 2024, 23:59 UTC.",
+        "isFloat": false,
+        "label": "Freeload Only",
+        "name": "freeloadOnly",
+        "order": 3,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 4,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 6,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 10,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 11,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 12,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "Redacted",
+    "implementationName": "Redacted",
+    "indexerUrls": [
+      "https://redacted.sh/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#redacted",
+    "language": "en-US",
+    "legacyUrls": [
+      "https://redacted.ch/"
+    ],
+    "name": "Redacted",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "redacted",
+    "supportsPagination": false,
+    "supportsRedirect": true,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "stored_settings": [
+    "apikey",
+    "baseSettings",
+    "baseUrl",
+    "freeloadOnly",
+    "torrentBaseSettings",
+    "useFreeleechToken"
+  ],
+  "tracker": "redacted"
+}

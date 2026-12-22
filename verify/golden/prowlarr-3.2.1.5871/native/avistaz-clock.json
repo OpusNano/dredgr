@@ -1,0 +1,5893 @@
+{
+  "cases": [
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/374b92cf0189b702240156aa59898271ba020a7a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/5ef64a75ab42ec33ae9a98162998bff7f79e462b",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "avistaz-clock/374b92cf0189b702240156aa59898271ba020a7a",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-bare",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/2634b35dba99ee36ccf734d4162957868d9e84d4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz-clock/eb9aa5f3cf9bec5606c74c57b0ad733b2c926d4f",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/2634b35dba99ee36ccf734d4162957868d9e84d4",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-long",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/4fe7dedecf22eed33b2b594f775547df7cdf77f1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz-clock/19505a9e82d93d826e32f17ae6e5606c7e3d53b9",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/4fe7dedecf22eed33b2b594f775547df7cdf77f1",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-500",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/92089e7411a5f65fa8f347a0845274f2cd65f0ce",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz-clock/8f8310bad23f74ebcc21a7674d3e5c8fd8e55dcc",
+          "step": "site"
+        },
+        {
+          "case": "fail1",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "fail1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "fail2",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "fail2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "fail3",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "fail3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/92089e7411a5f65fa8f347a0845274f2cd65f0ce",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "works",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "works"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/8f8310bad23f74ebcc21a7674d3e5c8fd8e55dcc",
+          "step": "site"
+        },
+        {
+          "case": "fail4",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "fail4"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-login-429",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/88ceb741bce24ecc5c8565ac6e28818bd2a2240e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/7775b5bf5a82a8d7fa45551ab40b60cf6cb8afbf",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/26047925a930afcd4f05d9fc48b7e7992e92c89d",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-login-401",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/12b5114c587aacd716227db1a216a6c35fb56da7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/1f6da89239b4df2ea2143470d9d562067ca77ad5",
+          "step": "site"
+        },
+        {
+          "case": "refused",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "refused"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "again",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "again"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/346813cc9584e1471baf6cdaf2634f880ce2c7c9",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-logged-out",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/a0bc8aab11fe98be5815c3223b953793db6813b8",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz-clock/75a10ebb34d991f06d641718a0c8186f3409fd2d",
+          "step": "site"
+        },
+        {
+          "case": "turned-away",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "turned-away"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "again",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "again"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-grab-429",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/2ea237503022e7b7197b56a5094499728fc60f65",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/cd4a2bdf290f31f55ff5cd87277eb8080ad99885",
+          "step": "site"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "site": "avistaz-clock/2ea237503022e7b7197b56a5094499728fc60f65",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        }
+      ]
+    }
+  ],
+  "clock_offset_s": 18509,
+  "digest": "e38de645cb553b87f771dcb6b649d8091eb0f355",
+  "groups": [
+    {
+      "base": "http://127.12.203.175:18100/",
+      "host": "127.12.203.175",
+      "name": "c-429-after",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/374b92cf0189b702240156aa59898271ba020a7a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 1,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 19060,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2045,
+                      "name": "Movies/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2030,
+                      "name": "Movies/SD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [
+                "q",
+                "imdbId",
+                "tmdbId",
+                "genre"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId",
+                "tvdbId",
+                "genre"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.203.175:18100/"
+              ],
+              [
+                "username",
+                "dredgruser"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "pid",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/a5bae53dc5b18bdb347621e445d4c637de719610",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/a5bae53dc5b18bdb347621e445d4c637de719610",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/03de420982790d5c91aede24472e339706c22e68",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc1"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            }
+          ]
+        },
+        {
+          "at": 1797895591,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "1234567",
+              "attr:infohash": "0000000000000000000000000000000000000066",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "684000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tag": "freeleech,doubleupload",
+              "attr:tvdbid": "81189",
+              "attr:uploadvolumefactor": "2",
+              "category": "5040",
+              "comments": "http://127.12.203.175:18100/torrents/102",
+              "description": "",
+              "enclosure": "length=64424509440 type=application/x-bittorrent",
+              "guid": "http://127.12.203.175:18100/torrents/102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:language attr:language attr:subs attr:genre attr:tvdbid attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-429-after",
+              "pubDate": "Tue, 10 Nov 2026 23:00:00 +0000",
+              "size": "64424509440",
+              "title": "Running Man E323 720p WEB-DL"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "0111161",
+              "attr:infohash": "0000000000000000000000000000000000000065",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "288000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040",
+              "comments": "http://127.12.203.175:18100/torrents/101",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "http://127.12.203.175:18100/torrents/101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:language attr:language attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-429-after",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "4294967296",
+              "title": "The Host 2006 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 4465,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "query": "/1/api?t=search&q=first&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/03de420982790d5c91aede24472e339706c22e68",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc1"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=first"
+            }
+          ]
+        },
+        {
+          "site": "avistaz-clock/5ef64a75ab42ec33ae9a98162998bff7f79e462b",
+          "step": "site"
+        },
+        {
+          "at": 1797895597,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:31:42 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:31:42Z",
+            "initialFailure": "2026-12-21T23:26:42Z",
+            "mostRecentFailure": "2026-12-21T23:26:42Z"
+          },
+          "items": null,
+          "ms": 4535,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "query": "/1/api?t=search&q=limited&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/55b8569c6176970cdc87c6e7df6c7e2240fb42af",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc1"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=limited"
+            }
+          ]
+        },
+        {
+          "at": 1797895604,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:31:42 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "retry-after",
+              "298"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:31:42Z",
+            "initialFailure": "2026-12-21T23:26:42Z",
+            "mostRecentFailure": "2026-12-21T23:26:42Z"
+          },
+          "items": null,
+          "ms": 326,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "query": "/1/api?t=search&q=held&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:31:42 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "retry-after",
+              "296"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:31:42Z",
+            "initialFailure": "2026-12-21T23:26:42Z",
+            "mostRecentFailure": "2026-12-21T23:26:42Z"
+          },
+          "ms": 323,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "avistaz-clock/b9a28619aae9e8a2a5941299260ba571e68b7d78",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "retry-after",
+              "294"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:31:42Z",
+            "initialFailure": "2026-12-21T23:26:42Z",
+            "mostRecentFailure": "2026-12-21T23:26:42Z"
+          },
+          "item": 0,
+          "ms": 329,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "avistaz-clock/374b92cf0189b702240156aa59898271ba020a7a",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3519,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797895907,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:26:08 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "1234567",
+              "attr:infohash": "0000000000000000000000000000000000000066",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "684000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tag": "freeleech,doubleupload",
+              "attr:tvdbid": "81189",
+              "attr:uploadvolumefactor": "2",
+              "category": "5040",
+              "comments": "http://127.12.203.175:18100/torrents/102",
+              "description": "",
+              "enclosure": "length=64424509440 type=application/x-bittorrent",
+              "guid": "http://127.12.203.175:18100/torrents/102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:language attr:language attr:subs attr:genre attr:tvdbid attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-429-after",
+              "pubDate": "Tue, 10 Nov 2026 23:00:00 +0000",
+              "size": "64424509440",
+              "title": "Running Man E323 720p WEB-DL"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "0111161",
+              "attr:infohash": "0000000000000000000000000000000000000065",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "288000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040",
+              "comments": "http://127.12.203.175:18100/torrents/101",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "http://127.12.203.175:18100/torrents/101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:language attr:language attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-429-after",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "4294967296",
+              "title": "The Host 2006 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 432,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "query": "/1/api?t=search&q=after&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/03de420982790d5c91aede24472e339706c22e68",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc1"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=after"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.42.172:18100/",
+      "host": "127.12.42.172",
+      "name": "c-429-bare",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/2634b35dba99ee36ccf734d4162957868d9e84d4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 2,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 18708,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2045,
+                      "name": "Movies/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2030,
+                      "name": "Movies/SD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [
+                "q",
+                "imdbId",
+                "tmdbId",
+                "genre"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId",
+                "tvdbId",
+                "genre"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.42.172:18100/"
+              ],
+              [
+                "username",
+                "dredgruser"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "pid",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/8982c1ea15ea741ffa183dd84f091862e98f2152",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/8982c1ea15ea741ffa183dd84f091862e98f2152",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/a246a0a723f2ce68c24af7350c802b92e6d09f7d",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc2"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            }
+          ]
+        },
+        {
+          "site": "avistaz-clock/eb9aa5f3cf9bec5606c74c57b0ad733b2c926d4f",
+          "step": "site"
+        },
+        {
+          "at": 1797895929,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:32:13 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:26:08 GMT"
+            ],
+            [
+              "retry-after",
+              "3600"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:32:13Z",
+            "initialFailure": "2026-12-21T23:32:13Z",
+            "mostRecentFailure": "2026-12-21T23:32:13Z"
+          },
+          "items": null,
+          "ms": 4562,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "query": "/2/api?t=search&q=limited&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/55b8569c6176970cdc87c6e7df6c7e2240fb42af",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc2"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 429,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=limited"
+            }
+          ]
+        },
+        {
+          "site": "avistaz-clock/2634b35dba99ee36ccf734d4162957868d9e84d4",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2513,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797899537,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:26:06 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "1234567",
+              "attr:infohash": "0000000000000000000000000000000000000066",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "684000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tag": "freeleech,doubleupload",
+              "attr:tvdbid": "81189",
+              "attr:uploadvolumefactor": "2",
+              "category": "5040",
+              "comments": "http://127.12.42.172:18100/torrents/102",
+              "description": "",
+              "enclosure": "length=64424509440 type=application/x-bittorrent",
+              "guid": "http://127.12.42.172:18100/torrents/102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:language attr:language attr:subs attr:genre attr:tvdbid attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-429-bare",
+              "pubDate": "Tue, 10 Nov 2026 23:00:00 +0000",
+              "size": "64424509440",
+              "title": "Running Man E323 720p WEB-DL"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "0111161",
+              "attr:infohash": "0000000000000000000000000000000000000065",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "288000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040",
+              "comments": "http://127.12.42.172:18100/torrents/101",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "http://127.12.42.172:18100/torrents/101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:language attr:language attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-429-bare",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "4294967296",
+              "title": "The Host 2006 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 575,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "query": "/2/api?t=search&q=after&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/a246a0a723f2ce68c24af7350c802b92e6d09f7d",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc2"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=after"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.133.169:18100/",
+      "host": "127.12.133.169",
+      "name": "c-429-long",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/4fe7dedecf22eed33b2b594f775547df7cdf77f1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 3,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 18661,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2045,
+                      "name": "Movies/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2030,
+                      "name": "Movies/SD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [
+                "q",
+                "imdbId",
+                "tmdbId",
+                "genre"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId",
+                "tvdbId",
+                "genre"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.133.169:18100/"
+              ],
+              [
+                "username",
+                "dredgruser"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "pid",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/a15ccfa51259e99554bd6720a71bbf86e486c849",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/a15ccfa51259e99554bd6720a71bbf86e486c849",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8ca7aeaaceb7e68810acc02c8c81c0bc6cd5b8f1",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc3"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            }
+          ]
+        },
+        {
+          "site": "avistaz-clock/19505a9e82d93d826e32f17ae6e5606c7e3d53b9",
+          "step": "site"
+        },
+        {
+          "at": 1797899560,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 4:32:44 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:26:06 GMT"
+            ],
+            [
+              "retry-after",
+              "10800"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 10800,
+            "disabled": true,
+            "disabledTill": "2026-12-22T03:32:44Z",
+            "initialFailure": "2026-12-22T00:32:44Z",
+            "mostRecentFailure": "2026-12-22T00:32:44Z"
+          },
+          "items": null,
+          "ms": 4558,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "query": "/3/api?t=search&q=limited&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/55b8569c6176970cdc87c6e7df6c7e2240fb42af",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc3"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "7200"
+                ]
+              ],
+              "status": 429,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=limited"
+            }
+          ]
+        },
+        {
+          "site": "avistaz-clock/4fe7dedecf22eed33b2b594f775547df7cdf77f1",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797910369,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 19:26:04 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "1234567",
+              "attr:infohash": "0000000000000000000000000000000000000066",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "684000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tag": "freeleech,doubleupload",
+              "attr:tvdbid": "81189",
+              "attr:uploadvolumefactor": "2",
+              "category": "5040",
+              "comments": "http://127.12.133.169:18100/torrents/102",
+              "description": "",
+              "enclosure": "length=64424509440 type=application/x-bittorrent",
+              "guid": "http://127.12.133.169:18100/torrents/102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:language attr:language attr:subs attr:genre attr:tvdbid attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-429-long",
+              "pubDate": "Tue, 10 Nov 2026 23:00:00 +0000",
+              "size": "64424509440",
+              "title": "Running Man E323 720p WEB-DL"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "0111161",
+              "attr:infohash": "0000000000000000000000000000000000000065",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "288000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040",
+              "comments": "http://127.12.133.169:18100/torrents/101",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "http://127.12.133.169:18100/torrents/101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:language attr:language attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-429-long",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "4294967296",
+              "title": "The Host 2006 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 340,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "query": "/3/api?t=search&q=after&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8ca7aeaaceb7e68810acc02c8c81c0bc6cd5b8f1",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc3"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=after"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.140.33:18100/",
+      "host": "127.12.140.33",
+      "name": "c-500",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/92089e7411a5f65fa8f347a0845274f2cd65f0ce",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 4,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 18622,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2045,
+                      "name": "Movies/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2030,
+                      "name": "Movies/SD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [
+                "q",
+                "imdbId",
+                "tmdbId",
+                "genre"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId",
+                "tvdbId",
+                "genre"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.140.33:18100/"
+              ],
+              [
+                "username",
+                "dredgruser"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "pid",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/c5b9808426cd1558ad759f6d0035cc2c143e103a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/c5b9808426cd1558ad759f6d0035cc2c143e103a",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/15655cac4c7fa68715a8e68d7feaeddcd446da5d",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc4"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            }
+          ]
+        },
+        {
+          "site": "avistaz-clock/8f8310bad23f74ebcc21a7674d3e5c8fd8e55dcc",
+          "step": "site"
+        },
+        {
+          "at": 1797910391,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 4:34:31 AM due to recent failures.\" />",
+          "case": "fail1",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 19:26:04 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T03:34:31Z",
+            "initialFailure": "2026-12-22T03:33:31Z",
+            "mostRecentFailure": "2026-12-22T03:33:31Z"
+          },
+          "items": null,
+          "ms": 21030,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "fail1"
+            ]
+          ],
+          "query": "/4/api?t=search&q=fail1&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/4d67783fdd3d692ee19b1c3fad74cb01f39c0197",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc4"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=fail1"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/4d67783fdd3d692ee19b1c3fad74cb01f39c0197",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc4"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=fail1"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/4d67783fdd3d692ee19b1c3fad74cb01f39c0197",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc4"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=fail1"
+            }
+          ]
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2541,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797910475,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 4:39:49 AM due to recent failures.\" />",
+          "case": "fail2",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 19:27:02 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-22T03:39:49Z",
+            "initialFailure": "2026-12-22T03:33:31Z",
+            "mostRecentFailure": "2026-12-22T03:34:49Z"
+          },
+          "items": null,
+          "ms": 14387,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "fail2"
+            ]
+          ],
+          "query": "/4/api?t=search&q=fail2&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/4d67783fdd3d692ee19b1c3fad74cb01f39c0197",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc4"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=fail2"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/4d67783fdd3d692ee19b1c3fad74cb01f39c0197",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc4"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=fail2"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/4d67783fdd3d692ee19b1c3fad74cb01f39c0197",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc4"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=fail2"
+            }
+          ]
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2601,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797910793,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 4:55:08 AM due to recent failures.\" />",
+          "case": "fail3",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 19:32:00 GMT"
+            ],
+            [
+              "retry-after",
+              "900"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 900,
+            "disabled": true,
+            "disabledTill": "2026-12-22T03:55:08Z",
+            "initialFailure": "2026-12-22T03:33:31Z",
+            "mostRecentFailure": "2026-12-22T03:40:08Z"
+          },
+          "items": null,
+          "ms": 14562,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "fail3"
+            ]
+          ],
+          "query": "/4/api?t=search&q=fail3&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/4d67783fdd3d692ee19b1c3fad74cb01f39c0197",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc4"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=fail3"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/4d67783fdd3d692ee19b1c3fad74cb01f39c0197",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc4"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=fail3"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/4d67783fdd3d692ee19b1c3fad74cb01f39c0197",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc4"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=fail3"
+            }
+          ]
+        },
+        {
+          "site": "avistaz-clock/92089e7411a5f65fa8f347a0845274f2cd65f0ce",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3578,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797911713,
+          "body": null,
+          "case": "works",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 19:46:58 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "1234567",
+              "attr:infohash": "0000000000000000000000000000000000000066",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "684000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tag": "freeleech,doubleupload",
+              "attr:tvdbid": "81189",
+              "attr:uploadvolumefactor": "2",
+              "category": "5040",
+              "comments": "http://127.12.140.33:18100/torrents/102",
+              "description": "",
+              "enclosure": "length=64424509440 type=application/x-bittorrent",
+              "guid": "http://127.12.140.33:18100/torrents/102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:language attr:language attr:subs attr:genre attr:tvdbid attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-500",
+              "pubDate": "Tue, 10 Nov 2026 23:00:00 +0000",
+              "size": "64424509440",
+              "title": "Running Man E323 720p WEB-DL"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "0111161",
+              "attr:infohash": "0000000000000000000000000000000000000065",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "288000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040",
+              "comments": "http://127.12.140.33:18100/torrents/101",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "http://127.12.140.33:18100/torrents/101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:language attr:language attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-500",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "4294967296",
+              "title": "The Host 2006 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 444,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "works"
+            ]
+          ],
+          "query": "/4/api?t=search&q=works&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/15655cac4c7fa68715a8e68d7feaeddcd446da5d",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc4"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=works"
+            }
+          ]
+        },
+        {
+          "site": "avistaz-clock/8f8310bad23f74ebcc21a7674d3e5c8fd8e55dcc",
+          "step": "site"
+        },
+        {
+          "at": 1797911715,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 5:10:35 AM due to recent failures.\" />",
+          "case": "fail4",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 19:46:58 GMT"
+            ],
+            [
+              "retry-after",
+              "900"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 900,
+            "disabled": true,
+            "disabledTill": "2026-12-22T04:10:35Z",
+            "initialFailure": "2026-12-22T03:33:31Z",
+            "mostRecentFailure": "2026-12-22T03:55:35Z"
+          },
+          "items": null,
+          "ms": 20606,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "fail4"
+            ]
+          ],
+          "query": "/4/api?t=search&q=fail4&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/4d67783fdd3d692ee19b1c3fad74cb01f39c0197",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc4"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=fail4"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/4d67783fdd3d692ee19b1c3fad74cb01f39c0197",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc4"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=fail4"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/4d67783fdd3d692ee19b1c3fad74cb01f39c0197",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc4"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=fail4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.53.56:18100/",
+      "host": "127.12.53.56",
+      "name": "c-login-429",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/88ceb741bce24ecc5c8565ac6e28818bd2a2240e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 5,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 18804,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2045,
+                      "name": "Movies/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2030,
+                      "name": "Movies/SD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [
+                "q",
+                "imdbId",
+                "tmdbId",
+                "genre"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId",
+                "tvdbId",
+                "genre"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.53.56:18100/"
+              ],
+              [
+                "username",
+                "dredgruser"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "pid",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/ab443517902abdc19064491756716fafee23c63b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/ab443517902abdc19064491756716fafee23c63b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/eed7a6e0d3ce5ffae10eed7ab3ded480f1e51fd3",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc5"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            }
+          ]
+        },
+        {
+          "at": 1797911757,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 19:46:58 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "1234567",
+              "attr:infohash": "0000000000000000000000000000000000000066",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "684000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tag": "freeleech,doubleupload",
+              "attr:tvdbid": "81189",
+              "attr:uploadvolumefactor": "2",
+              "category": "5040",
+              "comments": "http://127.12.53.56:18100/torrents/102",
+              "description": "",
+              "enclosure": "length=64424509440 type=application/x-bittorrent",
+              "guid": "http://127.12.53.56:18100/torrents/102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:language attr:language attr:subs attr:genre attr:tvdbid attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-login-429",
+              "pubDate": "Tue, 10 Nov 2026 23:00:00 +0000",
+              "size": "64424509440",
+              "title": "Running Man E323 720p WEB-DL"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "0111161",
+              "attr:infohash": "0000000000000000000000000000000000000065",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "288000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040",
+              "comments": "http://127.12.53.56:18100/torrents/101",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "http://127.12.53.56:18100/torrents/101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:language attr:language attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-login-429",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "4294967296",
+              "title": "The Host 2006 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 4518,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "query": "/5/api?t=search&q=first&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/eed7a6e0d3ce5ffae10eed7ab3ded480f1e51fd3",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc5"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=first"
+            }
+          ]
+        },
+        {
+          "site": "avistaz-clock/7775b5bf5a82a8d7fa45551ab40b60cf6cb8afbf",
+          "step": "site"
+        },
+        {
+          "at": 1797911763,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 5:11:14 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 19:46:58 GMT"
+            ],
+            [
+              "retry-after",
+              "900"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 900,
+            "disabled": true,
+            "disabledTill": "2026-12-22T04:11:14Z",
+            "initialFailure": "2026-12-22T03:56:14Z",
+            "mostRecentFailure": "2026-12-22T03:56:14Z"
+          },
+          "items": null,
+          "ms": 10646,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "query": "/5/api?t=search&q=limited&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc5"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=limited"
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/55b8569c6176970cdc87c6e7df6c7e2240fb42af",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "600"
+                ]
+              ],
+              "status": 429,
+              "uri": "/api/v1/jackett/auth"
+            }
+          ]
+        },
+        {
+          "site": "avistaz-clock/26047925a930afcd4f05d9fc48b7e7992e92c89d",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2516,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797912678,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 20:01:57 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "1234567",
+              "attr:infohash": "0000000000000000000000000000000000000066",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "684000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tag": "freeleech,doubleupload",
+              "attr:tvdbid": "81189",
+              "attr:uploadvolumefactor": "2",
+              "category": "5040",
+              "comments": "http://127.12.53.56:18100/torrents/102",
+              "description": "",
+              "enclosure": "length=64424509440 type=application/x-bittorrent",
+              "guid": "http://127.12.53.56:18100/torrents/102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:language attr:language attr:subs attr:genre attr:tvdbid attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-login-429",
+              "pubDate": "Tue, 10 Nov 2026 23:00:00 +0000",
+              "size": "64424509440",
+              "title": "Running Man E323 720p WEB-DL"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "0111161",
+              "attr:infohash": "0000000000000000000000000000000000000065",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "288000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040",
+              "comments": "http://127.12.53.56:18100/torrents/101",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "http://127.12.53.56:18100/torrents/101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:language attr:language attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-login-429",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "4294967296",
+              "title": "The Host 2006 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 12811,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "query": "/5/api?t=search&q=after&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc5"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=after"
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/9d416d28f3f5363264280e87bf8c74c0135b678e",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/eed7a6e0d3ce5ffae10eed7ab3ded480f1e51fd3",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc5b"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=after"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.65.57:18100/",
+      "host": "127.12.65.57",
+      "name": "c-login-401",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/12b5114c587aacd716227db1a216a6c35fb56da7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 6,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 18720,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2045,
+                      "name": "Movies/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2030,
+                      "name": "Movies/SD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [
+                "q",
+                "imdbId",
+                "tmdbId",
+                "genre"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId",
+                "tvdbId",
+                "genre"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.65.57:18100/"
+              ],
+              [
+                "username",
+                "dredgruser"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "pid",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/954bff83ca58df78eb5863caad539a5e62d6ff5f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/954bff83ca58df78eb5863caad539a5e62d6ff5f",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/c1bfa7e64ce601b9743622c1171ce052a4f10b25",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc6"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            }
+          ]
+        },
+        {
+          "at": 1797912713,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 20:01:57 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "1234567",
+              "attr:infohash": "0000000000000000000000000000000000000066",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "684000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tag": "freeleech,doubleupload",
+              "attr:tvdbid": "81189",
+              "attr:uploadvolumefactor": "2",
+              "category": "5040",
+              "comments": "http://127.12.65.57:18100/torrents/102",
+              "description": "",
+              "enclosure": "length=64424509440 type=application/x-bittorrent",
+              "guid": "http://127.12.65.57:18100/torrents/102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:language attr:language attr:subs attr:genre attr:tvdbid attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-login-401",
+              "pubDate": "Tue, 10 Nov 2026 23:00:00 +0000",
+              "size": "64424509440",
+              "title": "Running Man E323 720p WEB-DL"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "0111161",
+              "attr:infohash": "0000000000000000000000000000000000000065",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "288000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040",
+              "comments": "http://127.12.65.57:18100/torrents/101",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "http://127.12.65.57:18100/torrents/101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:language attr:language attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-login-401",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "4294967296",
+              "title": "The Host 2006 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 4560,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "query": "/6/api?t=search&q=first&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/c1bfa7e64ce601b9743622c1171ce052a4f10b25",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc6"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=first"
+            }
+          ]
+        },
+        {
+          "site": "avistaz-clock/1f6da89239b4df2ea2143470d9d562067ca77ad5",
+          "step": "site"
+        },
+        {
+          "at": 1797912719,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 5:13:10 AM due to recent failures.\" />",
+          "case": "refused",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 20:01:57 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T04:13:10Z",
+            "initialFailure": "2026-12-22T04:12:10Z",
+            "mostRecentFailure": "2026-12-22T04:12:10Z"
+          },
+          "items": null,
+          "ms": 10630,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "refused"
+            ]
+          ],
+          "query": "/6/api?t=search&q=refused&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc6"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=refused"
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/2cd38f4a3dfacc12d8b3f15896aa9499b9c91a5b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/auth"
+            }
+          ]
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2514,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797912794,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 5:18:21 AM due to recent failures.\" />",
+          "case": "again",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 20:02:56 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-22T04:18:21Z",
+            "initialFailure": "2026-12-22T04:12:10Z",
+            "mostRecentFailure": "2026-12-22T04:13:21Z"
+          },
+          "items": null,
+          "ms": 6461,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "again"
+            ]
+          ],
+          "query": "/6/api?t=search&q=again&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc6"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=again"
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/2cd38f4a3dfacc12d8b3f15896aa9499b9c91a5b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/auth"
+            }
+          ]
+        },
+        {
+          "site": "avistaz-clock/346813cc9584e1471baf6cdaf2634f880ce2c7c9",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2506,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797913105,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 20:07:55 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "1234567",
+              "attr:infohash": "0000000000000000000000000000000000000066",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "684000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tag": "freeleech,doubleupload",
+              "attr:tvdbid": "81189",
+              "attr:uploadvolumefactor": "2",
+              "category": "5040",
+              "comments": "http://127.12.65.57:18100/torrents/102",
+              "description": "",
+              "enclosure": "length=64424509440 type=application/x-bittorrent",
+              "guid": "http://127.12.65.57:18100/torrents/102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:language attr:language attr:subs attr:genre attr:tvdbid attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-login-401",
+              "pubDate": "Tue, 10 Nov 2026 23:00:00 +0000",
+              "size": "64424509440",
+              "title": "Running Man E323 720p WEB-DL"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "0111161",
+              "attr:infohash": "0000000000000000000000000000000000000065",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "288000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040",
+              "comments": "http://127.12.65.57:18100/torrents/101",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "http://127.12.65.57:18100/torrents/101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:language attr:language attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-login-401",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "4294967296",
+              "title": "The Host 2006 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 12636,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "query": "/6/api?t=search&q=after&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc6"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=after"
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/b84256e3dbd86272f3d3a15ca837f52b234ba99b",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/c1bfa7e64ce601b9743622c1171ce052a4f10b25",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc6b"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=after"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.134.95:18100/",
+      "host": "127.12.134.95",
+      "name": "c-logged-out",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/a0bc8aab11fe98be5815c3223b953793db6813b8",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 7,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 18685,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2045,
+                      "name": "Movies/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2030,
+                      "name": "Movies/SD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [
+                "q",
+                "imdbId",
+                "tmdbId",
+                "genre"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId",
+                "tvdbId",
+                "genre"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.134.95:18100/"
+              ],
+              [
+                "username",
+                "dredgruser"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "pid",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/29445af63aacea12513a2b0ba5a50db6c61de4a3",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/29445af63aacea12513a2b0ba5a50db6c61de4a3",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/6f9e68cabd31591843b59d5ef3cf19c0b0dc394d",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc7"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            }
+          ]
+        },
+        {
+          "site": "avistaz-clock/75a10ebb34d991f06d641718a0c8186f3409fd2d",
+          "step": "site"
+        },
+        {
+          "at": 1797913140,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 5:20:16 AM due to recent failures.\" />",
+          "case": "turned-away",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 20:07:55 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T04:20:16Z",
+            "initialFailure": "2026-12-22T04:19:16Z",
+            "mostRecentFailure": "2026-12-22T04:19:16Z"
+          },
+          "items": null,
+          "ms": 16986,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "turned-away"
+            ]
+          ],
+          "query": "/7/api?t=search&q=turned-away&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc7"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=turned-away"
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/e3af971e259075222b9f1734afb67a774af4b520",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc7x"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=turned-away"
+            }
+          ]
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 2501,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797913220,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 5:25:33 AM due to recent failures.\" />",
+          "case": "again",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 20:08:53 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-22T04:25:33Z",
+            "initialFailure": "2026-12-22T04:19:16Z",
+            "mostRecentFailure": "2026-12-22T04:20:33Z"
+          },
+          "items": null,
+          "ms": 12557,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "again"
+            ]
+          ],
+          "query": "/7/api?t=search&q=again&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc7x"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=again"
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/e3af971e259075222b9f1734afb67a774af4b520",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc7x"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=again"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.104.104:18100/",
+      "host": "127.12.104.104",
+      "name": "c-grab-429",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/2ea237503022e7b7197b56a5094499728fc60f65",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 8,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 18660,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 2000,
+                  "name": "Movies",
+                  "subCategories": [
+                    {
+                      "id": 2045,
+                      "name": "Movies/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2040,
+                      "name": "Movies/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 2030,
+                      "name": "Movies/SD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    }
+                  ]
+                }
+              ],
+              "limitsDefault": 50,
+              "limitsMax": 50,
+              "movieSearchParams": [
+                "q",
+                "imdbId",
+                "tmdbId",
+                "genre"
+              ],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "imdbId",
+                "tvdbId",
+                "genre"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.104.104:18100/"
+              ],
+              [
+                "username",
+                "dredgruser"
+              ],
+              [
+                "password",
+                "********"
+              ],
+              [
+                "pid",
+                "********"
+              ],
+              [
+                "freeleechOnly",
+                false
+              ],
+              [
+                "baseSettings.queryLimit",
+                null
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                0
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": false,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/d473bfaaa3b0344b7e948a98ef003533b9bee855",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/8cd52c68a113f8e4b3d8f141784dab663d3fd5cb",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            },
+            {
+              "body": "username=dredgruser&password=dredgrpass&pid=dredgrpid",
+              "body_file": "avistaz-clock/d473bfaaa3b0344b7e948a98ef003533b9bee855",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "content-type",
+                  "application/x-www-form-urlencoded"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/auth"
+            },
+            {
+              "body": null,
+              "body_file": "avistaz-clock/888729e2c1170533bcc23030bd94e02a309c7243",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc8"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search="
+            }
+          ]
+        },
+        {
+          "at": 1797913255,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 20:08:53 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "1234567",
+              "attr:infohash": "0000000000000000000000000000000000000066",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "684000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tag": "freeleech,doubleupload",
+              "attr:tvdbid": "81189",
+              "attr:uploadvolumefactor": "2",
+              "category": "5040",
+              "comments": "http://127.12.104.104:18100/torrents/102",
+              "description": "",
+              "enclosure": "length=64424509440 type=application/x-bittorrent",
+              "guid": "http://127.12.104.104:18100/torrents/102",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:tag attr:tag attr:language attr:language attr:subs attr:genre attr:tvdbid attr:imdb attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-grab-429",
+              "pubDate": "Tue, 10 Nov 2026 23:00:00 +0000",
+              "size": "64424509440",
+              "title": "Running Man E323 720p WEB-DL"
+            },
+            {
+              "attr:downloadvolumefactor": "1",
+              "attr:files": "3",
+              "attr:genre": "",
+              "attr:grabs": "120",
+              "attr:imdb": "0111161",
+              "attr:infohash": "0000000000000000000000000000000000000065",
+              "attr:language": "English,Korean",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "288000",
+              "attr:peers": "28",
+              "attr:seeders": "25",
+              "attr:subs": "English",
+              "attr:tmdbid": "278",
+              "attr:uploadvolumefactor": "1",
+              "category": "2040",
+              "comments": "http://127.12.104.104:18100/torrents/101",
+              "description": "",
+              "enclosure": "length=4294967296 type=application/x-bittorrent",
+              "guid": "http://127.12.104.104:18100/torrents/101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category enclosure attr:category attr:language attr:language attr:subs attr:genre attr:imdb attr:tmdbid attr:seeders attr:files attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private avistaz-c-grab-429",
+              "pubDate": "Tue, 10 Nov 2026 12:34:56 +0000",
+              "size": "4294967296",
+              "title": "The Host 2006 1080p BluRay x264-GRP"
+            }
+          ],
+          "ms": 4595,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "query": "/8/api?t=search&q=first&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/888729e2c1170533bcc23030bd94e02a309c7243",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "accept",
+                  "application/json"
+                ],
+                [
+                  "authorization",
+                  "Bearer tokc8"
+                ]
+              ],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/api/v1/jackett/torrents?in=1&type=0&limit=50&search=first"
+            }
+          ]
+        },
+        {
+          "site": "avistaz-clock/cd4a2bdf290f31f55ff5cd87277eb8080ad99885",
+          "step": "site"
+        },
+        {
+          "body_file": "avistaz-clock/4e9f365c0c70c5c5b83229fd9056ab3696c3a74e",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 20:08:53 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-22T04:26:05Z",
+            "initialFailure": "2026-12-22T04:21:05Z",
+            "mostRecentFailure": "2026-12-22T04:21:05Z"
+          },
+          "item": 1,
+          "ms": 4617,
+          "status": 429,
+          "step": "grab",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/55b8569c6176970cdc87c6e7df6c7e2240fb42af",
+              "content_type": "application/json",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "300"
+                ]
+              ],
+              "status": 429,
+              "uri": "/rss/download/101/fakerow101.torrent"
+            }
+          ]
+        },
+        {
+          "at": 1797913267,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 5:26:05 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 20:08:53 GMT"
+            ],
+            [
+              "retry-after",
+              "298"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-22T04:26:05Z",
+            "initialFailure": "2026-12-22T04:21:05Z",
+            "mostRecentFailure": "2026-12-22T04:21:05Z"
+          },
+          "items": null,
+          "ms": 318,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "query": "/8/api?t=search&q=held&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body_file": "avistaz-clock/2f31ba0d54cc2cf8f4dab658739c3a3cbb027a5b",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 20:08:53 GMT"
+            ],
+            [
+              "retry-after",
+              "296"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-22T04:26:05Z",
+            "initialFailure": "2026-12-22T04:21:05Z",
+            "mostRecentFailure": "2026-12-22T04:21:05Z"
+          },
+          "item": 1,
+          "ms": 322,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "avistaz-clock/2ea237503022e7b7197b56a5094499728fc60f65",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3507,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "body_file": "avistaz-clock/981063222b46fe49f7661b55d466cc54b99bfb22",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-disposition",
+              "attachment; filename=\"The Host 2006 1080p BluRay x264-GRP.torrent\"; filename*=UTF-8''The%20Host%202006%201080p%20BluRay%20x264-GRP.torrent"
+            ],
+            [
+              "content-type",
+              "application/x-bittorrent"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 20:13:47 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "item": 1,
+          "ms": 519,
+          "status": 200,
+          "step": "grab",
+          "upstream": [
+            {
+              "body": null,
+              "body_file": "avistaz-clock/981063222b46fe49f7661b55d466cc54b99bfb22",
+              "content_type": "application/x-bittorrent",
+              "headers": [],
+              "method": "GET",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/rss/download/101/fakerow101.torrent"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "implementation": "AvistaZ",
+  "prowlarr": "3.2.1.5871",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            }
+          ]
+        }
+      ],
+      "limitsDefault": 50,
+      "limitsMax": 50,
+      "movieSearchParams": [
+        "q",
+        "imdbId",
+        "tmdbId",
+        "genre"
+      ],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "imdbId",
+        "tvdbId",
+        "genre"
+      ]
+    },
+    "configContract": "AvistazSettings",
+    "definitionName": "AvistaZ",
+    "description": "Aka AsiaTorrents",
+    "downloadClientId": 0,
+    "enable": false,
+    "encoding": "Unicode (UTF-8)",
+    "fields": [
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 0,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": false,
+        "helpText": "Site Username",
+        "helpTextWarning": "Only member rank and above can use the API on this indexer.",
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 1,
+        "privacy": "userName",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpText": "Site Password",
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 2,
+        "privacy": "password",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "helpText": "PID from My Account or My Profile page",
+        "isFloat": false,
+        "label": "PID",
+        "name": "pid",
+        "order": 3,
+        "privacy": "password",
+        "type": "password"
+      },
+      {
+        "advanced": false,
+        "helpText": "Search freeleech releases only",
+        "isFloat": false,
+        "label": "Freeleech Only",
+        "name": "freeleechOnly",
+        "order": 4,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 7,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 0
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 10,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 11,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 12,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 13,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "AvistaZ",
+    "implementationName": "AvistaZ",
+    "indexerUrls": [
+      "https://avistaz.to/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#avistaz",
+    "language": "en-US",
+    "legacyUrls": [],
+    "name": "AvistaZ",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "avistaz",
+    "supportsPagination": false,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "stored_settings": [
+    "baseSettings",
+    "baseUrl",
+    "freeleechOnly",
+    "password",
+    "pid",
+    "token",
+    "torrentBaseSettings",
+    "username"
+  ],
+  "tracker": "avistaz"
+}

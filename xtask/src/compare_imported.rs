@@ -196,7 +196,6 @@ fn unix_now() -> i64 {
 }
 
 fn jobs(plan: &plan::Plan, custom: &Path) -> Vec<Job> {
-    let sites = recording::site_names();
     let matrix: Vec<(String, Vec<(String, String)>)> = crate::compare::matrix()
         .into_iter()
         .filter(|(n, _)| !matches!(*n, "path-chars" | "enc-keyword"))
@@ -228,10 +227,11 @@ fn jobs(plan: &plan::Plan, custom: &Path) -> Vec<Job> {
                     cases,
                 }
             } else {
-                let site = sites
-                    .iter()
-                    .find(|s| ix.base_url.contains(&format!("/site/{s}/")))
-                    .unwrap_or_else(|| panic!("{}: not a recorded site", ix.base_url));
+                let site = ix
+                    .base_url
+                    .split_once("/site/")
+                    .and_then(|(_, rest)| rest.split('/').next())
+                    .unwrap_or_else(|| panic!("{}: not a mock site", ix.base_url));
                 let page = Page { content_type: String::new(), body: Vec::new() };
                 Job {
                     id: ix.id,

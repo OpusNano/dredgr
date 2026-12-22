@@ -54,7 +54,7 @@ pub const SPEC: Spec = Spec {
     description: "GazelleGames (GGn) is a Private Torrent Tracker for GAMES",
     links: &["https://gazellegames.net/"],
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &[
         "native-force-save",
         "native-add-empty",
@@ -770,9 +770,8 @@ mod tests {
 
     const BASE: &str = "https://gazellegames.net/";
 
-    /// The Switch 2, a platform the site added after Prowlarr 2.7.0.5723 (EXPLAINED
-    /// `gazellegames-switch-2`): a console search asks it beside the Switch, and its groups'
-    /// releases are Console/Other from the platform.
+    /// A console search asks the Switch 2 beside the Switch, and its groups' releases are
+    /// Console/Other from the platform.
     #[test]
     fn switch_2_is_a_console() {
         let t = GazelleGames::new(BASE.into(), |k| if k == "apikey" { "k" } else { "" }).expect("made");

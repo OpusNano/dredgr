@@ -1,9 +1,6 @@
-//! RuTracker's categories as Prowlarr's `RuTracker.cs` maps them since its commit of 2026-11-29
-//! (fdf9aa466a, "Update categories for RuTracker.org"; 1,325, generated from it, its order kept:
-//! the order a search sends the site's ids in). The site gave some ids to new forums (1171 was a
-//! show's forum, now UHD series), so the pinned 2.7.0.5723's table is out of date there (the
-//! replay's `RUTRACKER_MOVED_FORUMS` lists every id whose mapping differs from it). One name is
-//! corrected: 1171's, which Prowlarr's commit starts with a stray `З`.
+//! RuTracker's categories as Prowlarr's `RuTracker.cs` maps them (1,325, generated from it, its
+//! order kept: the order a search sends the site's ids in). One name is corrected: 1171's, which
+//! Prowlarr starts with a stray `З` (EXPLAINED `rutracker-1171-name`).
 
 /// The site's id, the standard category and its name, in Prowlarr's order.
 pub(super) const CATEGORIES: &[(&str, u32, &str)] = &[

@@ -1,0 +1,4860 @@
+{
+  "cases": [
+    {
+      "name": "c-503",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn-clock/9f0fc2c873cb8563ce14d266aa58766ace7e0c61",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-503-after",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn-clock/73bfaced92a967b6db6f9aba6c3b6e4ce10e6c58",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-call-limit",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn-clock/78d8bfa42efeeef781dd14ba44486a4a1bea8794",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn-clock/d11e9c5c2b02eea3d5171a7dc7373c8c0ec0f8e1",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-401",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn-clock/df3414eac26a70e6f45337557616969c16747147",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-500",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn-clock/4969004817f128b97620a7b30b171425177ced26",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
+  "clock_offset_s": 5044,
+  "digest": "7502bb6da2c324f0f974fff886f717314a9727ba",
+  "groups": [
+    {
+      "base": "http://127.12.182.122:18100/",
+      "host": "127.12.182.122",
+      "name": "c-503",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 1,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 1672,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 159599,
+                  "name": "SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 147970,
+                  "name": "720p",
+                  "subCategories": []
+                },
+                {
+                  "id": 140388,
+                  "name": "1080p",
+                  "subCategories": []
+                },
+                {
+                  "id": 138829,
+                  "name": "1080i",
+                  "subCategories": []
+                },
+                {
+                  "id": 133079,
+                  "name": "2160p",
+                  "subCategories": []
+                },
+                {
+                  "id": 125963,
+                  "name": "Portable Device",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 1000,
+              "movieSearchParams": [],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "tvdbId",
+                "imdbId",
+                "rId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.182.122:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {},\n    100,\n    0\n  ],\n  \"id\": \"3edd77cf\"\n}",
+              "body_file": "btn-clock/81d6308672acaac2ec875178b4bc2dcf928b2186",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "at": 1797894583,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "0000000000000000000000000000000000915D1D",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,147970",
+              "comments": "http://broadcasthe.net/torrents.php?id=6203&torrentid=1203",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-503",
+              "pubDate": "Tue, 11 Nov 2025 06:43:03 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "00000000000000000000000000000000008509E3",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "internal,freeleech",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,140388",
+              "comments": "http://broadcasthe.net/torrents.php?id=6101&torrentid=1101",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-503",
+              "pubDate": "Tue, 11 Nov 2025 04:59:21 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01.1080p.WEB-DL.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:infohash": "00000000000000000000000000000000009DB057",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030,159599",
+              "comments": "http://broadcasthe.net/torrents.php?id=6305&torrentid=1305",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-503",
+              "pubDate": "Tue, 11 Nov 2025 08:26:45 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E03.HDTV.x264-OTHER"
+            }
+          ],
+          "ms": 3186,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "query": "/1/api?t=search&q=first&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"first\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"442cc53e\"\n}",
+              "body_file": "btn-clock/81d6308672acaac2ec875178b4bc2dcf928b2186",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "site": "btn-clock/9f0fc2c873cb8563ce14d266aa58766ace7e0c61",
+          "step": "site"
+        },
+        {
+          "at": 1797894588,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:11:06 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:11:06Z",
+            "initialFailure": "2026-12-21T23:10:06Z",
+            "mostRecentFailure": "2026-12-21T23:10:06Z"
+          },
+          "items": null,
+          "ms": 18038,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "query": "/1/api?t=search&q=limited&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"limited\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"7949364a\"\n}",
+              "body_file": "btn-clock/096b02d83b4f653404a6a4dad5971fff29e2373e",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/"
+            },
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"limited\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"7949364a\"\n}",
+              "body_file": "btn-clock/096b02d83b4f653404a6a4dad5971fff29e2373e",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/"
+            },
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"limited\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"7949364a\"\n}",
+              "body_file": "btn-clock/096b02d83b4f653404a6a4dad5971fff29e2373e",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 503,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "at": 1797894608,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:11:06 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:11:06Z",
+            "initialFailure": "2026-12-21T23:10:06Z",
+            "mostRecentFailure": "2026-12-21T23:10:06Z"
+          },
+          "items": null,
+          "ms": 331,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "query": "/1/api?t=search&q=held&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:11:06 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:11:06Z",
+            "initialFailure": "2026-12-21T23:10:06Z",
+            "mostRecentFailure": "2026-12-21T23:10:06Z"
+          },
+          "ms": 346,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "btn-clock/8ba3384147cb14347078fcfaee037ec548bf7c09",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:21:15 GMT"
+            ],
+            [
+              "retry-after",
+              "52"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:11:06Z",
+            "initialFailure": "2026-12-21T23:10:06Z",
+            "mostRecentFailure": "2026-12-21T23:10:06Z"
+          },
+          "item": 0,
+          "ms": 1551,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3680,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797894671,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:05 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "0000000000000000000000000000000000915D1D",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,147970",
+              "comments": "http://broadcasthe.net/torrents.php?id=6203&torrentid=1203",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-503",
+              "pubDate": "Tue, 11 Nov 2025 06:43:03 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "00000000000000000000000000000000008509E3",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "internal,freeleech",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,140388",
+              "comments": "http://broadcasthe.net/torrents.php?id=6101&torrentid=1101",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-503",
+              "pubDate": "Tue, 11 Nov 2025 04:59:21 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01.1080p.WEB-DL.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:infohash": "00000000000000000000000000000000009DB057",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030,159599",
+              "comments": "http://broadcasthe.net/torrents.php?id=6305&torrentid=1305",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-503",
+              "pubDate": "Tue, 11 Nov 2025 08:26:45 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E03.HDTV.x264-OTHER"
+            }
+          ],
+          "ms": 876,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "query": "/1/api?t=search&q=after&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"after\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"e1fc9823\"\n}",
+              "body_file": "btn-clock/81d6308672acaac2ec875178b4bc2dcf928b2186",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.180.131:18100/",
+      "host": "127.12.180.131",
+      "name": "c-503-after",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 2,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 845,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 159599,
+                  "name": "SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 147970,
+                  "name": "720p",
+                  "subCategories": []
+                },
+                {
+                  "id": 140388,
+                  "name": "1080p",
+                  "subCategories": []
+                },
+                {
+                  "id": 138829,
+                  "name": "1080i",
+                  "subCategories": []
+                },
+                {
+                  "id": 133079,
+                  "name": "2160p",
+                  "subCategories": []
+                },
+                {
+                  "id": 125963,
+                  "name": "Portable Device",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 1000,
+              "movieSearchParams": [],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "tvdbId",
+                "imdbId",
+                "rId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.180.131:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {},\n    100,\n    0\n  ],\n  \"id\": \"6e638995\"\n}",
+              "body_file": "btn-clock/6ed763f12d345368c8994785aa95404b6a5ae64e",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "at": 1797894676,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:05 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "0000000000000000000000000000000000915D1D",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,147970",
+              "comments": "http://broadcasthe.net/torrents.php?id=6203&torrentid=1203",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-503-after",
+              "pubDate": "Tue, 11 Nov 2025 06:43:03 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "00000000000000000000000000000000008509E3",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "internal,freeleech",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,140388",
+              "comments": "http://broadcasthe.net/torrents.php?id=6101&torrentid=1101",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-503-after",
+              "pubDate": "Tue, 11 Nov 2025 04:59:21 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01.1080p.WEB-DL.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:infohash": "00000000000000000000000000000000009DB057",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030,159599",
+              "comments": "http://broadcasthe.net/torrents.php?id=6305&torrentid=1305",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-503-after",
+              "pubDate": "Tue, 11 Nov 2025 08:26:45 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E03.HDTV.x264-OTHER"
+            }
+          ],
+          "ms": 2833,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "query": "/2/api?t=search&q=first&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"first\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"7205cb5c\"\n}",
+              "body_file": "btn-clock/6ed763f12d345368c8994785aa95404b6a5ae64e",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "site": "btn-clock/73bfaced92a967b6db6f9aba6c3b6e4ce10e6c58",
+          "step": "site"
+        },
+        {
+          "at": 1797894680,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:12:36 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:05 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:12:36Z",
+            "initialFailure": "2026-12-21T23:11:36Z",
+            "mostRecentFailure": "2026-12-21T23:11:36Z"
+          },
+          "items": null,
+          "ms": 15961,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "query": "/2/api?t=search&q=limited&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"limited\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"fe832a47\"\n}",
+              "body_file": "btn-clock/096b02d83b4f653404a6a4dad5971fff29e2373e",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 503,
+              "uri": "/"
+            },
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"limited\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"fe832a47\"\n}",
+              "body_file": "btn-clock/096b02d83b4f653404a6a4dad5971fff29e2373e",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 503,
+              "uri": "/"
+            },
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"limited\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"fe832a47\"\n}",
+              "body_file": "btn-clock/096b02d83b4f653404a6a4dad5971fff29e2373e",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 503,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "at": 1797894698,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:12:36 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:05 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:12:36Z",
+            "initialFailure": "2026-12-21T23:11:36Z",
+            "mostRecentFailure": "2026-12-21T23:11:36Z"
+          },
+          "items": null,
+          "ms": 535,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "query": "/2/api?t=search&q=held&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:12:36 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:05 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:12:36Z",
+            "initialFailure": "2026-12-21T23:11:36Z",
+            "mostRecentFailure": "2026-12-21T23:11:36Z"
+          },
+          "ms": 360,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "btn-clock/675117b94e22c63a218e84fd662c59c614c95b88",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:05 GMT"
+            ],
+            [
+              "retry-after",
+              "53"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-21T23:12:36Z",
+            "initialFailure": "2026-12-21T23:11:36Z",
+            "mostRecentFailure": "2026-12-21T23:11:36Z"
+          },
+          "item": 0,
+          "ms": 777,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3528,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797894761,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:56 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "0000000000000000000000000000000000915D1D",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,147970",
+              "comments": "http://broadcasthe.net/torrents.php?id=6203&torrentid=1203",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-503-after",
+              "pubDate": "Tue, 11 Nov 2025 06:43:03 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "00000000000000000000000000000000008509E3",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "internal,freeleech",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,140388",
+              "comments": "http://broadcasthe.net/torrents.php?id=6101&torrentid=1101",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-503-after",
+              "pubDate": "Tue, 11 Nov 2025 04:59:21 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01.1080p.WEB-DL.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:infohash": "00000000000000000000000000000000009DB057",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030,159599",
+              "comments": "http://broadcasthe.net/torrents.php?id=6305&torrentid=1305",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-503-after",
+              "pubDate": "Tue, 11 Nov 2025 08:26:45 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E03.HDTV.x264-OTHER"
+            }
+          ],
+          "ms": 399,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "query": "/2/api?t=search&q=after&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"after\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"4d3d8f5b\"\n}",
+              "body_file": "btn-clock/6ed763f12d345368c8994785aa95404b6a5ae64e",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.149.52:18100/",
+      "host": "127.12.149.52",
+      "name": "c-call-limit",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 3,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 460,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 159599,
+                  "name": "SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 147970,
+                  "name": "720p",
+                  "subCategories": []
+                },
+                {
+                  "id": 140388,
+                  "name": "1080p",
+                  "subCategories": []
+                },
+                {
+                  "id": 138829,
+                  "name": "1080i",
+                  "subCategories": []
+                },
+                {
+                  "id": 133079,
+                  "name": "2160p",
+                  "subCategories": []
+                },
+                {
+                  "id": 125963,
+                  "name": "Portable Device",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 1000,
+              "movieSearchParams": [],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "tvdbId",
+                "imdbId",
+                "rId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.149.52:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {},\n    100,\n    0\n  ],\n  \"id\": \"42c44559\"\n}",
+              "body_file": "btn-clock/ddcbf0804b004c4bbe7d598d6600be53787854c7",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "at": 1797894765,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:56 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "0000000000000000000000000000000000915D1D",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,147970",
+              "comments": "http://broadcasthe.net/torrents.php?id=6203&torrentid=1203",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-call-limit",
+              "pubDate": "Tue, 11 Nov 2025 06:43:03 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "00000000000000000000000000000000008509E3",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "internal,freeleech",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,140388",
+              "comments": "http://broadcasthe.net/torrents.php?id=6101&torrentid=1101",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-call-limit",
+              "pubDate": "Tue, 11 Nov 2025 04:59:21 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01.1080p.WEB-DL.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:infohash": "00000000000000000000000000000000009DB057",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030,159599",
+              "comments": "http://broadcasthe.net/torrents.php?id=6305&torrentid=1305",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-call-limit",
+              "pubDate": "Tue, 11 Nov 2025 08:26:45 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E03.HDTV.x264-OTHER"
+            }
+          ],
+          "ms": 3510,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "query": "/3/api?t=search&q=first&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"first\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"6f71249d\"\n}",
+              "body_file": "btn-clock/ddcbf0804b004c4bbe7d598d6600be53787854c7",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "site": "btn-clock/78d8bfa42efeeef781dd14ba44486a4a1bea8794",
+          "step": "site"
+        },
+        {
+          "at": 1797894770,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:12:53 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "3600"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:12:53Z",
+            "initialFailure": "2026-12-21T23:12:53Z",
+            "mostRecentFailure": "2026-12-21T23:12:53Z"
+          },
+          "items": null,
+          "ms": 3596,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "query": "/3/api?t=search&q=limited&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"limited\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"09b7502e\"\n}",
+              "body_file": "btn-clock/69085f6247989fd2970f60bb3a006a1b265e84ad",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "at": 1797894775,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:12:53 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "3597"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:12:53Z",
+            "initialFailure": "2026-12-21T23:12:53Z",
+            "mostRecentFailure": "2026-12-21T23:12:53Z"
+          },
+          "items": null,
+          "ms": 663,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "query": "/3/api?t=search&q=held&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:12:53 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "3595"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:12:53Z",
+            "initialFailure": "2026-12-21T23:12:53Z",
+            "mostRecentFailure": "2026-12-21T23:12:53Z"
+          },
+          "ms": 662,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "btn-clock/de0e361ee284add2d648a6290e69a5299d817581",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 15:22:56 GMT"
+            ],
+            [
+              "retry-after",
+              "3593"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 3600,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:12:53Z",
+            "initialFailure": "2026-12-21T23:12:53Z",
+            "mostRecentFailure": "2026-12-21T23:12:53Z"
+          },
+          "item": 0,
+          "ms": 372,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3594,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797898378,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:46 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "0000000000000000000000000000000000915D1D",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,147970",
+              "comments": "http://broadcasthe.net/torrents.php?id=6203&torrentid=1203",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-call-limit",
+              "pubDate": "Tue, 11 Nov 2025 06:43:03 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "00000000000000000000000000000000008509E3",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "internal,freeleech",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,140388",
+              "comments": "http://broadcasthe.net/torrents.php?id=6101&torrentid=1101",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-call-limit",
+              "pubDate": "Tue, 11 Nov 2025 04:59:21 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01.1080p.WEB-DL.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:infohash": "00000000000000000000000000000000009DB057",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030,159599",
+              "comments": "http://broadcasthe.net/torrents.php?id=6305&torrentid=1305",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-call-limit",
+              "pubDate": "Tue, 11 Nov 2025 08:26:45 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E03.HDTV.x264-OTHER"
+            }
+          ],
+          "ms": 3775,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "query": "/3/api?t=search&q=after&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"after\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"7defa727\"\n}",
+              "body_file": "btn-clock/ddcbf0804b004c4bbe7d598d6600be53787854c7",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.91.244:18100/",
+      "host": "127.12.91.244",
+      "name": "c-429-after",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 4,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 540,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 159599,
+                  "name": "SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 147970,
+                  "name": "720p",
+                  "subCategories": []
+                },
+                {
+                  "id": 140388,
+                  "name": "1080p",
+                  "subCategories": []
+                },
+                {
+                  "id": 138829,
+                  "name": "1080i",
+                  "subCategories": []
+                },
+                {
+                  "id": 133079,
+                  "name": "2160p",
+                  "subCategories": []
+                },
+                {
+                  "id": 125963,
+                  "name": "Portable Device",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 1000,
+              "movieSearchParams": [],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "tvdbId",
+                "imdbId",
+                "rId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.91.244:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {},\n    100,\n    0\n  ],\n  \"id\": \"217834fd\"\n}",
+              "body_file": "btn-clock/3a627a2ccfc69e89d7e11da25eed2e421b62ecd2",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "at": 1797898385,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:46 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "0000000000000000000000000000000000915D1D",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,147970",
+              "comments": "http://broadcasthe.net/torrents.php?id=6203&torrentid=1203",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-429-after",
+              "pubDate": "Tue, 11 Nov 2025 06:43:03 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "00000000000000000000000000000000008509E3",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "internal,freeleech",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,140388",
+              "comments": "http://broadcasthe.net/torrents.php?id=6101&torrentid=1101",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-429-after",
+              "pubDate": "Tue, 11 Nov 2025 04:59:21 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01.1080p.WEB-DL.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:infohash": "00000000000000000000000000000000009DB057",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030,159599",
+              "comments": "http://broadcasthe.net/torrents.php?id=6305&torrentid=1305",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-429-after",
+              "pubDate": "Tue, 11 Nov 2025 08:26:45 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E03.HDTV.x264-OTHER"
+            }
+          ],
+          "ms": 3373,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "query": "/4/api?t=search&q=first&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"first\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"b08aa93b\"\n}",
+              "body_file": "btn-clock/3a627a2ccfc69e89d7e11da25eed2e421b62ecd2",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "site": "btn-clock/d11e9c5c2b02eea3d5171a7dc7373c8c0ec0f8e1",
+          "step": "site"
+        },
+        {
+          "at": 1797898390,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:18:13 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:46 GMT"
+            ],
+            [
+              "retry-after",
+              "300"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:18:13Z",
+            "initialFailure": "2026-12-22T00:13:13Z",
+            "mostRecentFailure": "2026-12-22T00:13:13Z"
+          },
+          "items": null,
+          "ms": 3438,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "query": "/4/api?t=search&q=limited&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"limited\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"fd16559d\"\n}",
+              "body_file": "btn-clock/1f55c90d5ce61c6447e923443d496b137be35c63",
+              "content_type": "text/plain",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [
+                [
+                  "retry-after",
+                  "120"
+                ]
+              ],
+              "status": 429,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "at": 1797898395,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:18:13 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:46 GMT"
+            ],
+            [
+              "retry-after",
+              "298"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:18:13Z",
+            "initialFailure": "2026-12-22T00:13:13Z",
+            "mostRecentFailure": "2026-12-22T00:13:13Z"
+          },
+          "items": null,
+          "ms": 403,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "query": "/4/api?t=search&q=held&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:18:13 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:46 GMT"
+            ],
+            [
+              "retry-after",
+              "296"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:18:13Z",
+            "initialFailure": "2026-12-22T00:13:13Z",
+            "mostRecentFailure": "2026-12-22T00:13:13Z"
+          },
+          "ms": 348,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "btn-clock/3fb0edd2053ebc1d2333b5cdd3b21dc428e73aee",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:22:46 GMT"
+            ],
+            [
+              "retry-after",
+              "294"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 300,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:18:13Z",
+            "initialFailure": "2026-12-22T00:13:13Z",
+            "mostRecentFailure": "2026-12-22T00:13:13Z"
+          },
+          "item": 0,
+          "ms": 363,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3537,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797898698,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:38 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "0000000000000000000000000000000000915D1D",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,147970",
+              "comments": "http://broadcasthe.net/torrents.php?id=6203&torrentid=1203",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-429-after",
+              "pubDate": "Tue, 11 Nov 2025 06:43:03 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "00000000000000000000000000000000008509E3",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "internal,freeleech",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,140388",
+              "comments": "http://broadcasthe.net/torrents.php?id=6101&torrentid=1101",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-429-after",
+              "pubDate": "Tue, 11 Nov 2025 04:59:21 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01.1080p.WEB-DL.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:infohash": "00000000000000000000000000000000009DB057",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030,159599",
+              "comments": "http://broadcasthe.net/torrents.php?id=6305&torrentid=1305",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-429-after",
+              "pubDate": "Tue, 11 Nov 2025 08:26:45 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E03.HDTV.x264-OTHER"
+            }
+          ],
+          "ms": 385,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "query": "/4/api?t=search&q=after&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"after\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"2a36bf4c\"\n}",
+              "body_file": "btn-clock/3a627a2ccfc69e89d7e11da25eed2e421b62ecd2",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.58.119:18100/",
+      "host": "127.12.58.119",
+      "name": "c-401",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 5,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 694,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 159599,
+                  "name": "SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 147970,
+                  "name": "720p",
+                  "subCategories": []
+                },
+                {
+                  "id": 140388,
+                  "name": "1080p",
+                  "subCategories": []
+                },
+                {
+                  "id": 138829,
+                  "name": "1080i",
+                  "subCategories": []
+                },
+                {
+                  "id": 133079,
+                  "name": "2160p",
+                  "subCategories": []
+                },
+                {
+                  "id": 125963,
+                  "name": "Portable Device",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 1000,
+              "movieSearchParams": [],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "tvdbId",
+                "imdbId",
+                "rId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.58.119:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {},\n    100,\n    0\n  ],\n  \"id\": \"beb24881\"\n}",
+              "body_file": "btn-clock/390a57013a698cd84a84616c3772e0137beb93b6",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "at": 1797898703,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:38 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "0000000000000000000000000000000000915D1D",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,147970",
+              "comments": "http://broadcasthe.net/torrents.php?id=6203&torrentid=1203",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-401",
+              "pubDate": "Tue, 11 Nov 2025 06:43:03 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "00000000000000000000000000000000008509E3",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "internal,freeleech",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,140388",
+              "comments": "http://broadcasthe.net/torrents.php?id=6101&torrentid=1101",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-401",
+              "pubDate": "Tue, 11 Nov 2025 04:59:21 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01.1080p.WEB-DL.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:infohash": "00000000000000000000000000000000009DB057",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030,159599",
+              "comments": "http://broadcasthe.net/torrents.php?id=6305&torrentid=1305",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-401",
+              "pubDate": "Tue, 11 Nov 2025 08:26:45 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E03.HDTV.x264-OTHER"
+            }
+          ],
+          "ms": 4693,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "query": "/5/api?t=search&q=first&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"first\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"04f4316b\"\n}",
+              "body_file": "btn-clock/390a57013a698cd84a84616c3772e0137beb93b6",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "site": "btn-clock/df3414eac26a70e6f45337557616969c16747147",
+          "step": "site"
+        },
+        {
+          "at": 1797898709,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:19:36 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:38 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:19:36Z",
+            "initialFailure": "2026-12-22T00:18:36Z",
+            "mostRecentFailure": "2026-12-22T00:18:36Z"
+          },
+          "items": null,
+          "ms": 7386,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "query": "/5/api?t=search&q=limited&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"limited\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"61adc943\"\n}",
+              "body_file": "btn-clock/16b0895261b5b731fdf59cd34773afa86da5e4d0",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/"
+            },
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"limited\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"61adc943\"\n}",
+              "body_file": "btn-clock/16b0895261b5b731fdf59cd34773afa86da5e4d0",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 401,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "at": 1797898718,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:19:36 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:38 GMT"
+            ],
+            [
+              "retry-after",
+              "57"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:19:36Z",
+            "initialFailure": "2026-12-22T00:18:36Z",
+            "mostRecentFailure": "2026-12-22T00:18:36Z"
+          },
+          "items": null,
+          "ms": 903,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "query": "/5/api?t=search&q=held&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:19:36 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:38 GMT"
+            ],
+            [
+              "retry-after",
+              "55"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:19:36Z",
+            "initialFailure": "2026-12-22T00:18:36Z",
+            "mostRecentFailure": "2026-12-22T00:18:36Z"
+          },
+          "ms": 324,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "btn-clock/10690782e4f3af9479e4af54dbd275ff621aa069",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:27:38 GMT"
+            ],
+            [
+              "retry-after",
+              "54"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:19:36Z",
+            "initialFailure": "2026-12-22T00:18:36Z",
+            "mostRecentFailure": "2026-12-22T00:18:36Z"
+          },
+          "item": 0,
+          "ms": 312,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3525,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797898781,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:30 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "0000000000000000000000000000000000915D1D",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,147970",
+              "comments": "http://broadcasthe.net/torrents.php?id=6203&torrentid=1203",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-401",
+              "pubDate": "Tue, 11 Nov 2025 06:43:03 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "00000000000000000000000000000000008509E3",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "internal,freeleech",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,140388",
+              "comments": "http://broadcasthe.net/torrents.php?id=6101&torrentid=1101",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-401",
+              "pubDate": "Tue, 11 Nov 2025 04:59:21 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01.1080p.WEB-DL.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:infohash": "00000000000000000000000000000000009DB057",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030,159599",
+              "comments": "http://broadcasthe.net/torrents.php?id=6305&torrentid=1305",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-401",
+              "pubDate": "Tue, 11 Nov 2025 08:26:45 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E03.HDTV.x264-OTHER"
+            }
+          ],
+          "ms": 673,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "query": "/5/api?t=search&q=after&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"after\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"a1ec6bf0\"\n}",
+              "body_file": "btn-clock/390a57013a698cd84a84616c3772e0137beb93b6",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "base": "http://127.12.93.22:18100/",
+      "host": "127.12.93.22",
+      "name": "c-500",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "indexer_id": 6,
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "ms": 473,
+          "status": 201,
+          "step": "add",
+          "stored": {
+            "capabilities": {
+              "bookSearchParams": [],
+              "categories": [
+                {
+                  "id": 5000,
+                  "name": "TV",
+                  "subCategories": [
+                    {
+                      "id": 5030,
+                      "name": "TV/SD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5040,
+                      "name": "TV/HD",
+                      "subCategories": []
+                    },
+                    {
+                      "id": 5045,
+                      "name": "TV/UHD",
+                      "subCategories": []
+                    }
+                  ]
+                },
+                {
+                  "id": 159599,
+                  "name": "SD",
+                  "subCategories": []
+                },
+                {
+                  "id": 147970,
+                  "name": "720p",
+                  "subCategories": []
+                },
+                {
+                  "id": 140388,
+                  "name": "1080p",
+                  "subCategories": []
+                },
+                {
+                  "id": 138829,
+                  "name": "1080i",
+                  "subCategories": []
+                },
+                {
+                  "id": 133079,
+                  "name": "2160p",
+                  "subCategories": []
+                },
+                {
+                  "id": 125963,
+                  "name": "Portable Device",
+                  "subCategories": []
+                }
+              ],
+              "limitsDefault": 100,
+              "limitsMax": 1000,
+              "movieSearchParams": [],
+              "musicSearchParams": [],
+              "searchParams": [
+                "q"
+              ],
+              "supportsRawSearch": false,
+              "tvSearchParams": [
+                "q",
+                "season",
+                "ep",
+                "tvdbId",
+                "imdbId",
+                "rId"
+              ]
+            },
+            "fields": [
+              [
+                "baseUrl",
+                "http://127.12.93.22:18100/"
+              ],
+              [
+                "apiKey",
+                "********"
+              ],
+              [
+                "baseSettings.queryLimit",
+                150
+              ],
+              [
+                "baseSettings.grabLimit",
+                null
+              ],
+              [
+                "baseSettings.limitsUnit",
+                1
+              ],
+              [
+                "baseSettings.queryTimeout",
+                null
+              ],
+              [
+                "torrentBaseSettings.appMinimumSeeders",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedRatio",
+                null
+              ],
+              [
+                "torrentBaseSettings.seedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.packSeedTime",
+                null
+              ],
+              [
+                "torrentBaseSettings.preferMagnetUrl",
+                false
+              ]
+            ],
+            "privacy": "private",
+            "protocol": "torrent",
+            "supportsPagination": true,
+            "supportsRedirect": false,
+            "supportsRss": true,
+            "supportsSearch": true
+          },
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {},\n    100,\n    0\n  ],\n  \"id\": \"015c1140\"\n}",
+              "body_file": "btn-clock/8ef2b5f8b4d8676f4ba2e412d1dd814f86318b85",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "at": 1797898785,
+          "body": null,
+          "case": "first",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:30 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "0000000000000000000000000000000000915D1D",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,147970",
+              "comments": "http://broadcasthe.net/torrents.php?id=6203&torrentid=1203",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-500",
+              "pubDate": "Tue, 11 Nov 2025 06:43:03 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "00000000000000000000000000000000008509E3",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "internal,freeleech",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,140388",
+              "comments": "http://broadcasthe.net/torrents.php?id=6101&torrentid=1101",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-500",
+              "pubDate": "Tue, 11 Nov 2025 04:59:21 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01.1080p.WEB-DL.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:infohash": "00000000000000000000000000000000009DB057",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030,159599",
+              "comments": "http://broadcasthe.net/torrents.php?id=6305&torrentid=1305",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-500",
+              "pubDate": "Tue, 11 Nov 2025 08:26:45 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E03.HDTV.x264-OTHER"
+            }
+          ],
+          "ms": 3500,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "query": "/6/api?t=search&q=first&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"first\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"33a8ca7b\"\n}",
+              "body_file": "btn-clock/8ef2b5f8b4d8676f4ba2e412d1dd814f86318b85",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "site": "btn-clock/4969004817f128b97620a7b30b171425177ced26",
+          "step": "site"
+        },
+        {
+          "at": 1797898791,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:21:04 AM due to recent failures.\" />",
+          "case": "limited",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:30 GMT"
+            ],
+            [
+              "retry-after",
+              "60"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:21:04Z",
+            "initialFailure": "2026-12-22T00:20:04Z",
+            "mostRecentFailure": "2026-12-22T00:20:04Z"
+          },
+          "items": null,
+          "ms": 14039,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "query": "/6/api?t=search&q=limited&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"limited\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"7c7b30f5\"\n}",
+              "body_file": "btn-clock/99c7e258581c0e3918dcd0cb88b0ad4096efdac9",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/"
+            },
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"limited\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"7c7b30f5\"\n}",
+              "body_file": "btn-clock/99c7e258581c0e3918dcd0cb88b0ad4096efdac9",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/"
+            },
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"limited\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"7c7b30f5\"\n}",
+              "body_file": "btn-clock/99c7e258581c0e3918dcd0cb88b0ad4096efdac9",
+              "content_type": "text/html",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 500,
+              "uri": "/"
+            }
+          ]
+        },
+        {
+          "at": 1797898806,
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:21:04 AM due to recent failures.\" />",
+          "case": "held",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:30 GMT"
+            ],
+            [
+              "retry-after",
+              "58"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:21:04Z",
+            "initialFailure": "2026-12-22T00:20:04Z",
+            "mostRecentFailure": "2026-12-22T00:20:04Z"
+          },
+          "items": null,
+          "ms": 373,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "query": "/6/api?t=search&q=held&extended=1&apikey={APIKEY}",
+          "status": 429,
+          "step": "search",
+          "upstream": []
+        },
+        {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 1:21:04 AM due to recent failures.\" />",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:30 GMT"
+            ],
+            [
+              "retry-after",
+              "56"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:21:04Z",
+            "initialFailure": "2026-12-22T00:20:04Z",
+            "mostRecentFailure": "2026-12-22T00:20:04Z"
+          },
+          "ms": 332,
+          "status": 429,
+          "step": "caps",
+          "upstream": []
+        },
+        {
+          "body_file": "btn-clock/cd49861cccf5f50dd944bdaacca8dd7d0a9af971",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:28:30 GMT"
+            ],
+            [
+              "retry-after",
+              "54"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": 60,
+            "disabled": true,
+            "disabledTill": "2026-12-22T00:21:04Z",
+            "initialFailure": "2026-12-22T00:20:04Z",
+            "mostRecentFailure": "2026-12-22T00:20:04Z"
+          },
+          "item": 0,
+          "ms": 303,
+          "status": 429,
+          "step": "grab",
+          "upstream": []
+        },
+        {
+          "site": "btn-clock/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "moved": true,
+          "ms": 3566,
+          "step": "past",
+          "upstream": []
+        },
+        {
+          "at": 1797898869,
+          "body": null,
+          "case": "after",
+          "headers": [
+            [
+              "cache-control",
+              "max-age=31536000, public"
+            ],
+            [
+              "content-type",
+              "application/rss+xml"
+            ],
+            [
+              "last-modified",
+              "Sun, 20 Dec 2026 16:29:22 GMT"
+            ],
+            [
+              "server",
+              "Kestrel"
+            ]
+          ],
+          "indexer_status": {
+            "backoff_s": null,
+            "disabled": false,
+            "disabledTill": null,
+            "initialFailure": null,
+            "mostRecentFailure": null
+          },
+          "items": [
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "0000000000000000000000000000000000915D1D",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,147970",
+              "comments": "http://broadcasthe.net/torrents.php?id=6203&torrentid=1203",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1203",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-500",
+              "pubDate": "Tue, 11 Nov 2025 06:43:03 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E02.720p.HDTV.x264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:imdb": "0320037",
+              "attr:infohash": "00000000000000000000000000000000008509E3",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "432000",
+              "attr:peers": "39",
+              "attr:rageid": "4055",
+              "attr:seeders": "30",
+              "attr:tag": "internal,freeleech",
+              "attr:tvdbid": "71998",
+              "attr:uploadvolumefactor": "1",
+              "category": "5040,140388",
+              "comments": "http://broadcasthe.net/torrents.php?id=6101&torrentid=1101",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1101",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:rageid attr:tvdbid attr:imdb attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-500",
+              "pubDate": "Tue, 11 Nov 2025 04:59:21 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01.1080p.WEB-DL.H.264-GRP"
+            },
+            {
+              "attr:downloadvolumefactor": "0",
+              "attr:genre": "",
+              "attr:grabs": "40",
+              "attr:infohash": "00000000000000000000000000000000009DB057",
+              "attr:minimumratio": "1",
+              "attr:minimumseedtime": "86400",
+              "attr:peers": "39",
+              "attr:seeders": "30",
+              "attr:tag": "freeleech,scene",
+              "attr:uploadvolumefactor": "1",
+              "category": "5030,159599",
+              "comments": "http://broadcasthe.net/torrents.php?id=6305&torrentid=1305",
+              "description": "",
+              "enclosure": "length=505099926 type=application/x-bittorrent",
+              "guid": "BTN-1305",
+              "order": "title description guid prowlarrindexer comments pubDate size link category category enclosure attr:category attr:category attr:tag attr:tag attr:genre attr:seeders attr:grabs attr:peers attr:infohash attr:minimumratio attr:minimumseedtime attr:downloadvolumefactor attr:uploadvolumefactor",
+              "prowlarrindexer": "type=private btn-c-500",
+              "pubDate": "Tue, 11 Nov 2025 08:26:45 +0000",
+              "size": "505099926",
+              "title": "Some.Show.S01E03.HDTV.x264-OTHER"
+            }
+          ],
+          "ms": 756,
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "query": "/6/api?t=search&q=after&extended=1&apikey={APIKEY}",
+          "status": 200,
+          "step": "search",
+          "upstream": [
+            {
+              "body": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"dredgrkey\",\n    {\n      \"search\": \"after\"\n    },\n    100,\n    0\n  ],\n  \"id\": \"f558e712\"\n}",
+              "body_file": "btn-clock/8ef2b5f8b4d8676f4ba2e412d1dd814f86318b85",
+              "content_type": "application/json",
+              "headers": [
+                [
+                  "content-type",
+                  "application/json"
+                ]
+              ],
+              "method": "POST",
+              "response_headers": [],
+              "status": 200,
+              "uri": "/"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "implementation": "BroadcastheNet",
+  "prowlarr": "3.2.1.5871",
+  "schema": {
+    "added": "0001-01-01T00:00:00Z",
+    "appProfileId": 0,
+    "capabilities": {
+      "bookSearchParams": [],
+      "categories": [
+        {
+          "id": 5000,
+          "name": "TV",
+          "subCategories": [
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 159599,
+          "name": "SD",
+          "subCategories": []
+        },
+        {
+          "id": 147970,
+          "name": "720p",
+          "subCategories": []
+        },
+        {
+          "id": 140388,
+          "name": "1080p",
+          "subCategories": []
+        },
+        {
+          "id": 138829,
+          "name": "1080i",
+          "subCategories": []
+        },
+        {
+          "id": 133079,
+          "name": "2160p",
+          "subCategories": []
+        },
+        {
+          "id": 125963,
+          "name": "Portable Device",
+          "subCategories": []
+        }
+      ],
+      "limitsDefault": 100,
+      "limitsMax": 1000,
+      "movieSearchParams": [],
+      "musicSearchParams": [],
+      "searchParams": [
+        "q"
+      ],
+      "supportsRawSearch": false,
+      "tvSearchParams": [
+        "q",
+        "season",
+        "ep",
+        "tvdbId",
+        "imdbId",
+        "rId"
+      ]
+    },
+    "configContract": "BroadcastheNetSettings",
+    "definitionName": "BroadcasTheNet",
+    "description": "BroadcasTheNet (BTN) is an invite-only torrent tracker focused on TV shows",
+    "downloadClientId": 0,
+    "enable": false,
+    "encoding": "Unicode (UTF-8)",
+    "fields": [
+      {
+        "advanced": false,
+        "helpText": "Select which base url Prowlarr will use for requests to the site",
+        "isFloat": false,
+        "label": "Base Url",
+        "name": "baseUrl",
+        "order": 0,
+        "privacy": "normal",
+        "selectOptionsProviderAction": "getUrls",
+        "type": "select"
+      },
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "API Key",
+        "name": "apiKey",
+        "order": 1,
+        "privacy": "apiKey",
+        "type": "textbox"
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max queries as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Query Limit",
+        "name": "baseSettings.queryLimit",
+        "order": 2,
+        "privacy": "normal",
+        "type": "number",
+        "value": 150
+      },
+      {
+        "advanced": true,
+        "helpText": "The number of max grabs as specified by the respective unit that Prowlarr will allow to the site",
+        "isFloat": false,
+        "label": "Grab Limit",
+        "name": "baseSettings.grabLimit",
+        "order": 3,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The unit of time for counting limits per indexer",
+        "isFloat": false,
+        "label": "Limits Unit",
+        "name": "baseSettings.limitsUnit",
+        "order": 4,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(0)",
+            "name": "Day",
+            "order": 0,
+            "value": 0
+          },
+          {
+            "hint": "(1)",
+            "name": "Hour",
+            "order": 1,
+            "value": 1
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": true,
+        "helpText": "How long to wait for a response from this indexer before giving up. Leave empty to use the default (100 seconds)",
+        "isFloat": false,
+        "label": "Query Timeout",
+        "name": "baseSettings.queryTimeout",
+        "order": 5,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "seconds"
+      },
+      {
+        "advanced": true,
+        "helpText": "Minimum seeders required by the Applications for the indexer to grab, empty is Sync profile's default",
+        "isFloat": false,
+        "label": "Apps Minimum Seeders",
+        "name": "torrentBaseSettings.appMinimumSeeders",
+        "order": 6,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": false,
+        "helpText": "The ratio a torrent should reach before stopping, empty uses the download client's default. Ratio should be at least 1.0 and follow the indexers rules",
+        "isFloat": true,
+        "label": "Seed Ratio",
+        "name": "torrentBaseSettings.seedRatio",
+        "order": 7,
+        "privacy": "normal",
+        "type": "number"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+        "isFloat": false,
+        "label": "Seed Time",
+        "name": "torrentBaseSettings.seedTime",
+        "order": 8,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "The time a pack (season or discography) torrent should be seeded before stopping, empty is app's default",
+        "isFloat": false,
+        "label": "Pack Seed Time",
+        "name": "torrentBaseSettings.packSeedTime",
+        "order": 9,
+        "privacy": "normal",
+        "type": "number",
+        "unit": "minutes"
+      },
+      {
+        "advanced": true,
+        "helpText": "When enabled, this indexer will prefer the use of magnet URLs for grabs with fallback to torrent links",
+        "isFloat": false,
+        "label": "Prefer Magnet URL",
+        "name": "torrentBaseSettings.preferMagnetUrl",
+        "order": 10,
+        "privacy": "normal",
+        "type": "checkbox",
+        "value": false
+      }
+    ],
+    "implementation": "BroadcastheNet",
+    "implementationName": "BroadcasTheNet",
+    "indexerUrls": [
+      "https://api.broadcasthe.net/"
+    ],
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#broadcasthenet",
+    "language": "en-US",
+    "legacyUrls": [
+      "http://api.broadcasthe.net/"
+    ],
+    "name": "BroadcasTheNet",
+    "presets": [],
+    "priority": 25,
+    "privacy": "private",
+    "protocol": "torrent",
+    "redirect": false,
+    "sortName": "broadcasthenet",
+    "supportsPagination": true,
+    "supportsRedirect": false,
+    "supportsRss": true,
+    "supportsSearch": true,
+    "tags": []
+  },
+  "stored_settings": [
+    "apiKey",
+    "baseSettings",
+    "baseUrl",
+    "torrentBaseSettings"
+  ],
+  "tracker": "btn"
+}

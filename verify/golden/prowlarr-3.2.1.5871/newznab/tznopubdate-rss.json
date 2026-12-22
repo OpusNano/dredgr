@@ -1,0 +1,61 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/21/2026 11:35:48 PM due to recent failures.\" />",
+  "case": "rss",
+  "elapsed_ms": 57,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Sun, 20 Dec 2026 15:05:18 GMT"
+    ],
+    [
+      "retry-after",
+      "60"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [],
+  "now": 1797892489,
+  "params": [
+    [
+      "t",
+      "search"
+    ]
+  ],
+  "prowlarr": "3.2.1.5871",
+  "query": "/9/api?t=search&extended=1&apikey={APIKEY}",
+  "site": "tznopubdate",
+  "status": 429,
+  "upstream": [
+    {
+      "body_bytes": 1039,
+      "body_file": "bodies/7b9d33998594b6b573829de9b04f30c6d812745f",
+      "content_type": "application/rss+xml; charset=utf-8",
+      "headers": [
+        [
+          "accept",
+          "application/rss+xml, text/rss+xml, application/xml, text/xml"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "response_headers": [],
+      "status": 200,
+      "uri": "/site/tznopubdate/api?t=search&extended=1"
+    }
+  ]
+}

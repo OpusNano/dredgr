@@ -1,0 +1,1294 @@
+{
+  "prowlarr": "3.2.1.5871",
+  "scenario": {
+    "receivers": [
+      {
+        "fields": {
+          "url": "{mock}/site/hookall/"
+        },
+        "set": {
+          "includeHealthWarnings": true,
+          "includeManualGrabs": true,
+          "name": "hookall",
+          "onApplicationUpdate": true,
+          "onGrab": true,
+          "onHealthIssue": true,
+          "onHealthRestored": true
+        }
+      },
+      {
+        "fields": {
+          "method": 2,
+          "password": "hookpass",
+          "url": "{mock}/site/hookerr/",
+          "username": "hookuser"
+        },
+        "set": {
+          "includeHealthWarnings": false,
+          "includeManualGrabs": false,
+          "name": "hookerr",
+          "onApplicationUpdate": false,
+          "onGrab": false,
+          "onHealthIssue": true,
+          "onHealthRestored": true
+        }
+      },
+      {
+        "fields": {
+          "url": "{mock}/site/hookdown/"
+        },
+        "set": {
+          "includeHealthWarnings": true,
+          "includeManualGrabs": true,
+          "name": "hookdown",
+          "onApplicationUpdate": true,
+          "onGrab": true,
+          "onHealthIssue": true,
+          "onHealthRestored": true
+        }
+      }
+    ],
+    "run": [
+      {
+        "do": "add",
+        "name": "vip soon",
+        "site": "tzhook",
+        "vip": "{D+3}"
+      },
+      {
+        "do": "add",
+        "name": "vip gone early",
+        "site": "tzhook",
+        "vip": "{D-1}"
+      },
+      {
+        "do": "delete",
+        "name": "vip gone early"
+      },
+      {
+        "after_start_s": 1200,
+        "do": "clock"
+      },
+      {
+        "do": "save",
+        "label": "20 min on, vip soon saved again",
+        "name": "vip soon"
+      },
+      {
+        "do": "add",
+        "name": "vip gone",
+        "site": "tzhook",
+        "vip": "{D-1}"
+      },
+      {
+        "do": "add",
+        "name": "vip soon two",
+        "site": "tzhook",
+        "vip": "{D+5}"
+      },
+      {
+        "do": "delete",
+        "name": "vip gone"
+      },
+      {
+        "do": "save",
+        "label": "vip soon two cleared",
+        "name": "vip soon two",
+        "vip": ""
+      },
+      {
+        "do": "save",
+        "label": "vip soon cleared",
+        "name": "vip soon",
+        "vip": ""
+      },
+      {
+        "do": "add",
+        "name": "plain",
+        "site": "tzhookfail",
+        "vip": ""
+      },
+      {
+        "config": "down",
+        "do": "site",
+        "site": "tzhookfail"
+      },
+      {
+        "do": "search",
+        "feed": true,
+        "indexers": [
+          "plain"
+        ],
+        "label": "plain fails a search",
+        "q": "fails"
+      },
+      {
+        "do": "search",
+        "feed": true,
+        "indexers": [
+          "vip soon",
+          "vip soon two"
+        ],
+        "label": "the others search",
+        "q": "again"
+      },
+      {
+        "config": "tzhook",
+        "do": "site",
+        "site": "tzhookfail"
+      },
+      {
+        "do": "clock",
+        "plus_s": 10800
+      },
+      {
+        "do": "search",
+        "feed": true,
+        "indexers": [
+          "plain"
+        ],
+        "label": "3 h on, plain works again",
+        "q": "works"
+      },
+      {
+        "config": "down",
+        "do": "site",
+        "site": "tzhookfail"
+      },
+      {
+        "config": "down",
+        "do": "site",
+        "site": "tzhook"
+      },
+      {
+        "do": "search",
+        "indexers": [
+          "plain",
+          "vip soon",
+          "vip soon two"
+        ],
+        "label": "every indexer fails",
+        "q": "all"
+      },
+      {
+        "config": "tzhook",
+        "do": "site",
+        "site": "tzhook"
+      },
+      {
+        "config": "tzhook",
+        "do": "site",
+        "site": "tzhookfail"
+      },
+      {
+        "do": "clock",
+        "plus_s": 21600
+      },
+      {
+        "do": "search",
+        "indexers": [
+          "plain",
+          "vip soon",
+          "vip soon two"
+        ],
+        "label": "6 h on, every indexer works",
+        "q": "back"
+      }
+    ],
+    "sites": {
+      "down": {
+        "extends": "tzhook",
+        "fallback": {
+          "body": "<html>down</html>",
+          "content_type": "text/html",
+          "status": 500
+        }
+      },
+      "hookall": {
+        "fallback": {
+          "body": "",
+          "content_type": "text/plain",
+          "status": 200
+        },
+        "kind": "xml",
+        "total": 0
+      },
+      "hookdown": {
+        "fallback": {
+          "body": "",
+          "content_type": "text/plain",
+          "status": 500
+        },
+        "kind": "xml",
+        "total": 0
+      },
+      "hookerr": {
+        "fallback": {
+          "body": "",
+          "content_type": "text/plain",
+          "status": 200
+        },
+        "kind": "xml",
+        "total": 0
+      },
+      "tzhook": {
+        "fallback": {
+          "body": {
+            "$page": "tz-small.xml"
+          },
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": {
+              "$page": "tzcaps-all.xml"
+            },
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "tzhookfail": {
+        "extends": "tzhook"
+      }
+    }
+  },
+  "schema": {
+    "configContract": "WebhookSettings",
+    "fields": [
+      {
+        "advanced": false,
+        "isFloat": false,
+        "label": "Url",
+        "name": "url",
+        "order": 0,
+        "privacy": "normal",
+        "type": "url"
+      },
+      {
+        "advanced": false,
+        "helpText": "Which HTTP method to use submit to the Webservice",
+        "isFloat": false,
+        "label": "Method",
+        "name": "method",
+        "order": 1,
+        "privacy": "normal",
+        "selectOptions": [
+          {
+            "hint": "(1)",
+            "name": "POST",
+            "order": 1,
+            "value": 1
+          },
+          {
+            "hint": "(2)",
+            "name": "PUT",
+            "order": 2,
+            "value": 2
+          }
+        ],
+        "type": "select",
+        "value": 1
+      },
+      {
+        "advanced": false,
+        "helpText": "Username",
+        "isFloat": false,
+        "label": "Username",
+        "name": "username",
+        "order": 2,
+        "privacy": "userName",
+        "type": "textbox"
+      },
+      {
+        "advanced": false,
+        "helpText": "Password",
+        "isFloat": false,
+        "label": "Password",
+        "name": "password",
+        "order": 3,
+        "privacy": "password",
+        "type": "password"
+      }
+    ],
+    "implementation": "Webhook",
+    "implementationName": "Webhook",
+    "includeHealthWarnings": false,
+    "includeManualGrabs": false,
+    "infoLink": null,
+    "name": "",
+    "onApplicationUpdate": false,
+    "onGrab": false,
+    "onHealthIssue": false,
+    "onHealthRestored": false,
+    "presets": [],
+    "supportsOnApplicationUpdate": true,
+    "supportsOnGrab": true,
+    "supportsOnHealthIssue": true,
+    "supportsOnHealthRestored": true,
+    "tags": []
+  },
+  "steps": [
+    {
+      "extra": {
+        "body": null,
+        "status": 201
+      },
+      "got": {
+        "hookall": [
+          {
+            "body": {
+              "applicationUrl": "",
+              "eventType": "Test",
+              "instanceName": "Prowlarr"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "POST",
+            "recv_us": 1797894752375468,
+            "status": 200,
+            "uri": "/site/hookall/"
+          }
+        ],
+        "hookdown": [],
+        "hookerr": []
+      },
+      "step": "add hookall"
+    },
+    {
+      "extra": {
+        "body": null,
+        "status": 201
+      },
+      "got": {
+        "hookall": [],
+        "hookdown": [],
+        "hookerr": [
+          {
+            "body": {
+              "applicationUrl": "",
+              "eventType": "Test",
+              "instanceName": "Prowlarr"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "authorization",
+                "Basic aG9va3VzZXI6aG9va3Bhc3M="
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "PUT",
+            "recv_us": 1797894754821168,
+            "status": 200,
+            "uri": "/site/hookerr/"
+          }
+        ]
+      },
+      "step": "add hookerr"
+    },
+    {
+      "extra": {
+        "body": [
+          {
+            "errorMessage": "Unable to post to webhook: HTTP request failed: [500:InternalServerError] [POST] at [http://127.0.7.1:18100/site/hookdown/]",
+            "isWarning": false,
+            "propertyName": "Url",
+            "severity": "error"
+          }
+        ],
+        "forced_status": 400,
+        "status": 400
+      },
+      "got": {
+        "hookall": [],
+        "hookdown": [
+          {
+            "body": {
+              "applicationUrl": "",
+              "eventType": "Test",
+              "instanceName": "Prowlarr"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "POST",
+            "recv_us": 1797894757170198,
+            "status": 500,
+            "uri": "/site/hookdown/"
+          },
+          {
+            "body": {
+              "applicationUrl": "",
+              "eventType": "Test",
+              "instanceName": "Prowlarr"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "POST",
+            "recv_us": 1797894757241188,
+            "status": 500,
+            "uri": "/site/hookdown/"
+          }
+        ],
+        "hookerr": []
+      },
+      "step": "add hookdown"
+    },
+    {
+      "extra": {
+        "body": {},
+        "status": 200
+      },
+      "got": {
+        "hookall": [
+          {
+            "body": {
+              "applicationUrl": "",
+              "eventType": "Test",
+              "instanceName": "Prowlarr"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "POST",
+            "recv_us": 1797894759602668,
+            "status": 200,
+            "uri": "/site/hookall/"
+          }
+        ],
+        "hookdown": [],
+        "hookerr": []
+      },
+      "step": "test hookall"
+    },
+    {
+      "extra": {
+        "body": {},
+        "status": 200
+      },
+      "got": {
+        "hookall": [],
+        "hookdown": [],
+        "hookerr": [
+          {
+            "body": {
+              "applicationUrl": "",
+              "eventType": "Test",
+              "instanceName": "Prowlarr"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "authorization",
+                "Basic aG9va3VzZXI6aG9va3Bhc3M="
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "PUT",
+            "recv_us": 1797894761963001,
+            "status": 200,
+            "uri": "/site/hookerr/"
+          }
+        ]
+      },
+      "step": "test hookerr"
+    },
+    {
+      "extra": {
+        "health": [
+          {
+            "message": "Indexer VIP benefits expiring soon: vip soon",
+            "source": "IndexerVIPCheck",
+            "type": "warning"
+          }
+        ]
+      },
+      "got": {
+        "hookall": [],
+        "hookdown": [],
+        "hookerr": []
+      },
+      "step": "indexer vip soon added (vip {D+3})"
+    },
+    {
+      "extra": {
+        "health": [
+          {
+            "message": "Indexer VIP benefits have expired: vip gone early",
+            "source": "IndexerVIPExpiredCheck",
+            "type": "error"
+          },
+          {
+            "message": "Indexer VIP benefits expiring soon: vip soon",
+            "source": "IndexerVIPCheck",
+            "type": "warning"
+          }
+        ]
+      },
+      "got": {
+        "hookall": [],
+        "hookdown": [],
+        "hookerr": []
+      },
+      "step": "indexer vip gone early added (vip {D-1})"
+    },
+    {
+      "extra": {
+        "health": [
+          {
+            "message": "Indexer VIP benefits expiring soon: vip soon",
+            "source": "IndexerVIPCheck",
+            "type": "warning"
+          }
+        ]
+      },
+      "got": {
+        "hookall": [],
+        "hookdown": [],
+        "hookerr": []
+      },
+      "step": "vip gone early deleted"
+    },
+    {
+      "extra": {
+        "health": [
+          {
+            "message": "Indexer VIP benefits expiring soon: vip soon",
+            "source": "IndexerVIPCheck",
+            "type": "warning"
+          }
+        ]
+      },
+      "got": {
+        "hookall": [
+          {
+            "body": {
+              "applicationUrl": "",
+              "eventType": "Health",
+              "instanceName": "Prowlarr",
+              "level": "warning",
+              "message": "Indexer VIP benefits expiring soon: vip soon",
+              "type": "IndexerVIPCheck",
+              "wikiUrl": "https://wiki.servarr.com/prowlarr/system#indexer-vip-expiring"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "POST",
+            "recv_us": 1797894793735610,
+            "status": 200,
+            "uri": "/site/hookall/"
+          }
+        ],
+        "hookdown": [],
+        "hookerr": []
+      },
+      "step": "20 min on, vip soon saved again"
+    },
+    {
+      "extra": {
+        "health": [
+          {
+            "message": "Indexer VIP benefits have expired: vip gone",
+            "source": "IndexerVIPExpiredCheck",
+            "type": "error"
+          },
+          {
+            "message": "Indexer VIP benefits expiring soon: vip soon",
+            "source": "IndexerVIPCheck",
+            "type": "warning"
+          }
+        ]
+      },
+      "got": {
+        "hookall": [
+          {
+            "body": {
+              "applicationUrl": "",
+              "eventType": "Health",
+              "instanceName": "Prowlarr",
+              "level": "error",
+              "message": "Indexer VIP benefits have expired: vip gone",
+              "type": "IndexerVIPExpiredCheck",
+              "wikiUrl": "https://wiki.servarr.com/prowlarr/system#indexer-vip-expired"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "POST",
+            "recv_us": 1797894806635288,
+            "status": 200,
+            "uri": "/site/hookall/"
+          }
+        ],
+        "hookdown": [],
+        "hookerr": [
+          {
+            "body": {
+              "applicationUrl": "",
+              "eventType": "Health",
+              "instanceName": "Prowlarr",
+              "level": "error",
+              "message": "Indexer VIP benefits have expired: vip gone",
+              "type": "IndexerVIPExpiredCheck",
+              "wikiUrl": "https://wiki.servarr.com/prowlarr/system#indexer-vip-expired"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "authorization",
+                "Basic aG9va3VzZXI6aG9va3Bhc3M="
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "PUT",
+            "recv_us": 1797894806657576,
+            "status": 200,
+            "uri": "/site/hookerr/"
+          }
+        ]
+      },
+      "step": "indexer vip gone added (vip {D-1})"
+    },
+    {
+      "extra": {
+        "health": [
+          {
+            "message": "Indexer VIP benefits have expired: vip gone",
+            "source": "IndexerVIPExpiredCheck",
+            "type": "error"
+          },
+          {
+            "message": "Indexer VIP benefits expiring soon: vip soon, vip soon two",
+            "source": "IndexerVIPCheck",
+            "type": "warning"
+          }
+        ]
+      },
+      "got": {
+        "hookall": [],
+        "hookdown": [],
+        "hookerr": []
+      },
+      "step": "indexer vip soon two added (vip {D+5})"
+    },
+    {
+      "extra": {
+        "health": [
+          {
+            "message": "Indexer VIP benefits expiring soon: vip soon, vip soon two",
+            "source": "IndexerVIPCheck",
+            "type": "warning"
+          }
+        ]
+      },
+      "got": {
+        "hookall": [
+          {
+            "body": {
+              "eventType": "HealthRestored",
+              "instanceName": "Prowlarr",
+              "level": "error",
+              "message": "Indexer VIP benefits have expired: vip gone",
+              "type": "IndexerVIPExpiredCheck",
+              "wikiUrl": "https://wiki.servarr.com/prowlarr/system#indexer-vip-expired"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "POST",
+            "recv_us": 1797894822917594,
+            "status": 200,
+            "uri": "/site/hookall/"
+          }
+        ],
+        "hookdown": [],
+        "hookerr": [
+          {
+            "body": {
+              "eventType": "HealthRestored",
+              "instanceName": "Prowlarr",
+              "level": "error",
+              "message": "Indexer VIP benefits have expired: vip gone",
+              "type": "IndexerVIPExpiredCheck",
+              "wikiUrl": "https://wiki.servarr.com/prowlarr/system#indexer-vip-expired"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "authorization",
+                "Basic aG9va3VzZXI6aG9va3Bhc3M="
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "PUT",
+            "recv_us": 1797894822929664,
+            "status": 200,
+            "uri": "/site/hookerr/"
+          }
+        ]
+      },
+      "step": "vip gone deleted"
+    },
+    {
+      "extra": {
+        "health": [
+          {
+            "message": "Indexer VIP benefits expiring soon: vip soon",
+            "source": "IndexerVIPCheck",
+            "type": "warning"
+          }
+        ]
+      },
+      "got": {
+        "hookall": [],
+        "hookdown": [],
+        "hookerr": []
+      },
+      "step": "vip soon two cleared"
+    },
+    {
+      "extra": {
+        "health": []
+      },
+      "got": {
+        "hookall": [
+          {
+            "body": {
+              "eventType": "HealthRestored",
+              "instanceName": "Prowlarr",
+              "level": "warning",
+              "message": "Indexer VIP benefits expiring soon: vip soon",
+              "type": "IndexerVIPCheck",
+              "wikiUrl": "https://wiki.servarr.com/prowlarr/system#indexer-vip-expiring"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "POST",
+            "recv_us": 1797894839038664,
+            "status": 200,
+            "uri": "/site/hookall/"
+          }
+        ],
+        "hookdown": [],
+        "hookerr": []
+      },
+      "step": "vip soon cleared"
+    },
+    {
+      "extra": {
+        "health": []
+      },
+      "got": {
+        "hookall": [],
+        "hookdown": [],
+        "hookerr": []
+      },
+      "step": "indexer plain added (vip )"
+    },
+    {
+      "extra": {
+        "feed": 429,
+        "health": [
+          {
+            "message": "Indexers unavailable due to failures: plain",
+            "source": "IndexerStatusCheck",
+            "type": "warning"
+          }
+        ]
+      },
+      "got": {
+        "hookall": [
+          {
+            "body": {
+              "applicationUrl": "",
+              "eventType": "Health",
+              "instanceName": "Prowlarr",
+              "level": "warning",
+              "message": "Indexers unavailable due to failures: plain",
+              "type": "IndexerStatusCheck",
+              "wikiUrl": "https://wiki.servarr.com/prowlarr/system#indexers-are-unavailable-due-to-failures"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "POST",
+            "recv_us": 1797894859573746,
+            "status": 200,
+            "uri": "/site/hookall/"
+          }
+        ],
+        "hookdown": [],
+        "hookerr": []
+      },
+      "step": "plain fails a search"
+    },
+    {
+      "extra": {
+        "feed": [
+          200,
+          200
+        ],
+        "health": [
+          {
+            "message": "Indexers unavailable due to failures: plain",
+            "source": "IndexerStatusCheck",
+            "type": "warning"
+          }
+        ]
+      },
+      "got": {
+        "hookall": [],
+        "hookdown": [],
+        "hookerr": []
+      },
+      "step": "the others search"
+    },
+    {
+      "extra": {
+        "feed": 200,
+        "health": []
+      },
+      "got": {
+        "hookall": [
+          {
+            "body": {
+              "eventType": "HealthRestored",
+              "instanceName": "Prowlarr",
+              "level": "warning",
+              "message": "Indexers unavailable due to failures: plain",
+              "type": "IndexerStatusCheck",
+              "wikiUrl": "https://wiki.servarr.com/prowlarr/system#indexers-are-unavailable-due-to-failures"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "POST",
+            "recv_us": 1797894881092871,
+            "status": 200,
+            "uri": "/site/hookall/"
+          }
+        ],
+        "hookdown": [],
+        "hookerr": []
+      },
+      "step": "3 h on, plain works again"
+    },
+    {
+      "extra": {
+        "health": [
+          {
+            "message": "All indexers are unavailable due to failures",
+            "source": "IndexerStatusCheck",
+            "type": "error"
+          }
+        ]
+      },
+      "got": {
+        "hookall": [
+          {
+            "body": {
+              "applicationUrl": "",
+              "eventType": "Health",
+              "instanceName": "Prowlarr",
+              "level": "warning",
+              "message": "Indexers unavailable due to failures: plain",
+              "type": "IndexerStatusCheck",
+              "wikiUrl": "https://wiki.servarr.com/prowlarr/system#indexers-are-unavailable-due-to-failures"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "POST",
+            "recv_us": 1797894893306228,
+            "status": 200,
+            "uri": "/site/hookall/"
+          }
+        ],
+        "hookdown": [],
+        "hookerr": []
+      },
+      "step": "every indexer fails"
+    },
+    {
+      "extra": {
+        "health": []
+      },
+      "got": {
+        "hookall": [
+          {
+            "body": {
+              "eventType": "HealthRestored",
+              "instanceName": "Prowlarr",
+              "level": "error",
+              "message": "All indexers are unavailable due to failures",
+              "type": "IndexerStatusCheck",
+              "wikiUrl": "https://wiki.servarr.com/prowlarr/system#indexers-are-unavailable-due-to-failures"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "POST",
+            "recv_us": 1797894919230252,
+            "status": 200,
+            "uri": "/site/hookall/"
+          }
+        ],
+        "hookdown": [],
+        "hookerr": [
+          {
+            "body": {
+              "eventType": "HealthRestored",
+              "instanceName": "Prowlarr",
+              "level": "error",
+              "message": "All indexers are unavailable due to failures",
+              "type": "IndexerStatusCheck",
+              "wikiUrl": "https://wiki.servarr.com/prowlarr/system#indexers-are-unavailable-due-to-failures"
+            },
+            "headers": [
+              [
+                "user-agent",
+                "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+              ],
+              [
+                "connection",
+                "close"
+              ],
+              [
+                "authorization",
+                "Basic aG9va3VzZXI6aG9va3Bhc3M="
+              ],
+              [
+                "accept",
+                "application/json"
+              ],
+              [
+                "accept-encoding",
+                "gzip, br"
+              ],
+              [
+                "content-type",
+                "application/json"
+              ]
+            ],
+            "method": "PUT",
+            "recv_us": 1797894919243590,
+            "status": 200,
+            "uri": "/site/hookerr/"
+          }
+        ]
+      },
+      "step": "6 h on, every indexer works"
+    }
+  ],
+  "utc_offset_s": 3600
+}

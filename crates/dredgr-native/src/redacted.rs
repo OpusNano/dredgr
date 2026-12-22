@@ -74,7 +74,7 @@ pub const REDACTED: Site = Site {
                 "Search freeload torrents only. End date: 31 January 2024, 23:59 UTC.",
             ),
         ],
-        compared_with: "3.1.0.5799",
+        compared_with: "3.2.1.5871",
         declared: &[
             "native-force-save",
             "native-add-empty",
@@ -98,7 +98,7 @@ pub const ORPHEUS: Site = Site {
         description: "Orpheus (APOLLO) is a Private Torrent Tracker for MUSIC",
         links: &["https://orpheus.network/"],
         settings: &[KEY, Setting::FREELEECH_TOKEN],
-        compared_with: "3.1.0.5799",
+        compared_with: "3.2.1.5871",
         declared: &[
             "native-force-save",
             "native-add-empty",

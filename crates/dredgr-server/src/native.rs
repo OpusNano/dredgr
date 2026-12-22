@@ -5800,7 +5800,7 @@ mod tests {
         );
         assert_eq!(
             az["verification"],
-            json!({ "level": "prowlarrOnly", "comparedWith": "3.1.0.5799", "declaredDifferences": ["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out"], "stoppedBy": null })
+            json!({ "level": "prowlarrOnly", "comparedWith": "3.2.1.5871", "declaredDifferences": ["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out"], "stoppedBy": null })
         );
         let shape: Vec<(String, String, bool, bool, Option<String>)> = az["settings"]
             .as_array()

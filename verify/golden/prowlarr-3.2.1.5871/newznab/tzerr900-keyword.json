@@ -1,0 +1,45 @@
+{
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/21/2026 11:35:49 PM due to recent failures.\" />",
+  "case": "keyword",
+  "elapsed_ms": 1,
+  "headers": [
+    [
+      "cache-control",
+      "max-age=31536000, public"
+    ],
+    [
+      "content-type",
+      "application/rss+xml"
+    ],
+    [
+      "last-modified",
+      "Sun, 20 Dec 2026 15:05:18 GMT"
+    ],
+    [
+      "retry-after",
+      "45"
+    ],
+    [
+      "server",
+      "Kestrel"
+    ]
+  ],
+  "implementation": "Torznab",
+  "items": [],
+  "now": 1797892503,
+  "params": [
+    [
+      "t",
+      "search"
+    ],
+    [
+      "q",
+      "hello world"
+    ]
+  ],
+  "prowlarr": "3.2.1.5871",
+  "query": "/18/api?t=search&q=hello+world&extended=1&apikey={APIKEY}",
+  "site": "tzerr900",
+  "status": 429,
+  "upstream": []
+}

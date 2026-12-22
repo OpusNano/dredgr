@@ -33,7 +33,7 @@ pub const SPEC: Spec = Spec {
     description: "A Private Usenet indexer for music",
     links: &["https://indexer.codeshy.com/"],
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &[
         "native-add-empty",
         "headphones-plus-term",

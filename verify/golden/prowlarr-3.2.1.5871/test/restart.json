@@ -1,0 +1,369 @@
+{
+  "caps_page": "tzcaps-all.xml",
+  "ids": {
+    "restarta": 1,
+    "restartb": 2,
+    "restartc": 3,
+    "restartd": 4
+  },
+  "prowlarr": "3.2.1.5871",
+  "status_after_restart": {
+    "restarta": {
+      "disabledTill": "2026-12-21T23:27:52Z",
+      "indexerId": 1,
+      "initialFailure": "2026-12-21T22:27:52Z",
+      "mostRecentFailure": "2026-12-21T22:27:52Z"
+    },
+    "restartb": {
+      "disabledTill": "2026-12-21T22:48:53Z",
+      "indexerId": 2,
+      "initialFailure": "2026-12-21T22:27:59Z",
+      "mostRecentFailure": "2026-12-21T22:43:53Z"
+    },
+    "restartc": {
+      "disabledTill": "2026-12-21T22:50:07Z",
+      "indexerId": 3,
+      "initialFailure": "2026-12-21T22:43:59Z",
+      "mostRecentFailure": "2026-12-21T22:45:07Z"
+    },
+    "restartd": null
+  },
+  "status_at_end": {
+    "restarta": {
+      "disabledTill": "2026-12-21T23:27:52Z",
+      "indexerId": 1,
+      "initialFailure": "2026-12-21T22:27:52Z",
+      "mostRecentFailure": "2026-12-21T22:27:52Z"
+    },
+    "restartb": null,
+    "restartc": {
+      "disabledTill": "2026-12-21T22:55:16Z",
+      "indexerId": 3,
+      "initialFailure": "2026-12-21T22:43:59Z",
+      "mostRecentFailure": "2026-12-21T22:50:16Z"
+    },
+    "restartd": null
+  },
+  "status_before_stop": {
+    "restarta": {
+      "disabledTill": "2026-12-21T23:27:52Z",
+      "indexerId": 1,
+      "initialFailure": "2026-12-21T22:27:52Z",
+      "mostRecentFailure": "2026-12-21T22:27:52Z"
+    },
+    "restartb": {
+      "disabledTill": "2026-12-21T22:48:53Z",
+      "indexerId": 2,
+      "initialFailure": "2026-12-21T22:27:59Z",
+      "mostRecentFailure": "2026-12-21T22:43:53Z"
+    },
+    "restartc": {
+      "disabledTill": "2026-12-21T22:50:07Z",
+      "indexerId": 3,
+      "initialFailure": "2026-12-21T22:43:59Z",
+      "mostRecentFailure": "2026-12-21T22:45:07Z"
+    },
+    "restartd": null
+  },
+  "steps": [
+    {
+      "answer_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:27:52 AM due to recent failures.\" />",
+      "answer_retry_after": "3600",
+      "answer_status": 429,
+      "backoff_s": 3600,
+      "label": "429 at the start",
+      "secs_since_prowlarr_start": 7,
+      "secs_since_restart": null,
+      "site": "restarta",
+      "status": {
+        "disabledTill": "2026-12-21T23:27:52Z",
+        "indexerId": 1,
+        "initialFailure": "2026-12-21T22:27:52Z",
+        "mostRecentFailure": "2026-12-21T22:27:52Z"
+      },
+      "upstream": [
+        {
+          "recv_us": 1797892070995321,
+          "status": 200,
+          "uri": "/site/restarta/api?t=caps"
+        },
+        {
+          "recv_us": 1797892072834035,
+          "status": 429,
+          "uri": "/site/restarta/api?t=search&extended=1&q=restarta+0"
+        }
+      ],
+      "upstream_between": []
+    },
+    {
+      "answer_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/21/2026 11:28:59 PM due to recent failures.\" />",
+      "answer_retry_after": "60",
+      "answer_status": 429,
+      "backoff_s": 60,
+      "label": "fail at the start",
+      "secs_since_prowlarr_start": 13,
+      "secs_since_restart": null,
+      "site": "restartb",
+      "status": {
+        "disabledTill": "2026-12-21T22:28:59Z",
+        "indexerId": 2,
+        "initialFailure": "2026-12-21T22:27:59Z",
+        "mostRecentFailure": "2026-12-21T22:27:59Z"
+      },
+      "upstream": [
+        {
+          "recv_us": 1797892075206630,
+          "status": 200,
+          "uri": "/site/restartb/api?t=caps"
+        },
+        {
+          "recv_us": 1797892075209913,
+          "status": 500,
+          "uri": "/site/restartb/api?t=search&extended=1&q=restartb+1"
+        },
+        {
+          "recv_us": 1797892077209882,
+          "status": 500,
+          "uri": "/site/restartb/api?t=search&extended=1&q=restartb+1"
+        },
+        {
+          "recv_us": 1797892079210423,
+          "status": 500,
+          "uri": "/site/restartb/api?t=search&extended=1&q=restartb+1"
+        }
+      ],
+      "upstream_between": []
+    },
+    {
+      "answer_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/21/2026 11:48:53 PM due to recent failures.\" />",
+      "answer_retry_after": "300",
+      "answer_status": 429,
+      "backoff_s": 300,
+      "label": "fail past the window",
+      "secs_since_prowlarr_start": 967,
+      "secs_since_restart": null,
+      "site": "restartb",
+      "status": {
+        "disabledTill": "2026-12-21T22:48:53Z",
+        "indexerId": 2,
+        "initialFailure": "2026-12-21T22:27:59Z",
+        "mostRecentFailure": "2026-12-21T22:43:53Z"
+      },
+      "upstream": [
+        {
+          "recv_us": 1797893027881644,
+          "status": 500,
+          "uri": "/site/restartb/api?t=search&extended=1&q=restartb+2"
+        },
+        {
+          "recv_us": 1797893029858412,
+          "status": 500,
+          "uri": "/site/restartb/api?t=search&extended=1&q=restartb+2"
+        },
+        {
+          "recv_us": 1797893033157202,
+          "status": 500,
+          "uri": "/site/restartb/api?t=search&extended=1&q=restartb+2"
+        }
+      ],
+      "upstream_between": []
+    },
+    {
+      "answer_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/21/2026 11:44:59 PM due to recent failures.\" />",
+      "answer_retry_after": "60",
+      "answer_status": 429,
+      "backoff_s": 60,
+      "label": "fail past the window",
+      "secs_since_prowlarr_start": 974,
+      "secs_since_restart": null,
+      "site": "restartc",
+      "status": {
+        "disabledTill": "2026-12-21T22:44:59Z",
+        "indexerId": 3,
+        "initialFailure": "2026-12-21T22:43:59Z",
+        "mostRecentFailure": "2026-12-21T22:43:59Z"
+      },
+      "upstream": [
+        {
+          "recv_us": 1797893035614533,
+          "status": 200,
+          "uri": "/site/restartc/api?t=caps"
+        },
+        {
+          "recv_us": 1797893035652087,
+          "status": 500,
+          "uri": "/site/restartc/api?t=search&extended=1&q=restartc+3"
+        },
+        {
+          "recv_us": 1797893037747579,
+          "status": 500,
+          "uri": "/site/restartc/api?t=search&extended=1&q=restartc+3"
+        },
+        {
+          "recv_us": 1797893039750022,
+          "status": 500,
+          "uri": "/site/restartc/api?t=search&extended=1&q=restartc+3"
+        }
+      ],
+      "upstream_between": []
+    },
+    {
+      "answer_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/21/2026 11:50:07 PM due to recent failures.\" />",
+      "answer_retry_after": "300",
+      "answer_status": 429,
+      "backoff_s": 300,
+      "label": "fail again",
+      "secs_since_prowlarr_start": 1042,
+      "secs_since_restart": null,
+      "site": "restartc",
+      "status": {
+        "disabledTill": "2026-12-21T22:50:07Z",
+        "indexerId": 3,
+        "initialFailure": "2026-12-21T22:43:59Z",
+        "mostRecentFailure": "2026-12-21T22:45:07Z"
+      },
+      "upstream": [
+        {
+          "recv_us": 1797893102146552,
+          "status": 500,
+          "uri": "/site/restartc/api?t=search&extended=1&q=restartc+4"
+        },
+        {
+          "recv_us": 1797893104144629,
+          "status": 500,
+          "uri": "/site/restartc/api?t=search&extended=1&q=restartc+4"
+        },
+        {
+          "recv_us": 1797893107821579,
+          "status": 500,
+          "uri": "/site/restartc/api?t=search&extended=1&q=restartc+4"
+        }
+      ],
+      "upstream_between": []
+    },
+    {
+      "answer_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Small One S01E02</title>\n      <description />\n      <guid>http://tracker.invalid/details/1</guid>\n      <prowlarrindexer id=\"4\" type=\"private\">restartd</prowlarrindexer>\n      <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n      <size>1000</size>\n      <link>http://127.0.0.1:9696/4/download?apikey={APIKEY}&amp;link=eTdRL",
+      "answer_retry_after": null,
+      "answer_status": 200,
+      "backoff_s": null,
+      "label": "control before the stop",
+      "secs_since_prowlarr_start": 1044,
+      "secs_since_restart": null,
+      "site": "restartd",
+      "status": null,
+      "upstream": [
+        {
+          "recv_us": 1797893110151971,
+          "status": 200,
+          "uri": "/site/restartd/api?t=caps"
+        },
+        {
+          "recv_us": 1797893110161050,
+          "status": 200,
+          "uri": "/site/restartd/api?t=search&extended=1&q=restartd+5"
+        }
+      ],
+      "upstream_between": []
+    },
+    {
+      "answer_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/22/2026 12:27:52 AM due to recent failures.\" />",
+      "answer_retry_after": "2555",
+      "answer_status": 429,
+      "backoff_s": 3600,
+      "label": "at once after the restart",
+      "secs_since_prowlarr_start": 1052,
+      "secs_since_restart": 2,
+      "site": "restarta",
+      "status": {
+        "disabledTill": "2026-12-21T23:27:52Z",
+        "indexerId": 1,
+        "initialFailure": "2026-12-21T22:27:52Z",
+        "mostRecentFailure": "2026-12-21T22:27:52Z"
+      },
+      "upstream": [],
+      "upstream_between": []
+    },
+    {
+      "answer_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/21/2026 11:48:53 PM due to recent failures.\" />",
+      "answer_retry_after": "213",
+      "answer_status": 429,
+      "backoff_s": 300,
+      "label": "at once after the restart",
+      "secs_since_prowlarr_start": 1054,
+      "secs_since_restart": 4,
+      "site": "restartb",
+      "status": {
+        "disabledTill": "2026-12-21T22:48:53Z",
+        "indexerId": 2,
+        "initialFailure": "2026-12-21T22:27:59Z",
+        "mostRecentFailure": "2026-12-21T22:43:53Z"
+      },
+      "upstream": [],
+      "upstream_between": []
+    },
+    {
+      "answer_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Small One S01E02</title>\n      <description />\n      <guid>http://tracker.invalid/details/1</guid>\n      <prowlarrindexer id=\"4\" type=\"private\">restartd</prowlarrindexer>\n      <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n      <size>1000</size>\n      <link>http://127.0.0.1:9696/4/download?apikey={APIKEY}&amp;link=ZTFzZ",
+      "answer_retry_after": null,
+      "answer_status": 200,
+      "backoff_s": null,
+      "label": "control at once after the restart",
+      "secs_since_prowlarr_start": 1057,
+      "secs_since_restart": 7,
+      "site": "restartd",
+      "status": null,
+      "upstream": [
+        {
+          "recv_us": 1797893122762401,
+          "status": 200,
+          "uri": "/site/restartd/api?t=caps"
+        },
+        {
+          "recv_us": 1797893122828592,
+          "status": 200,
+          "uri": "/site/restartd/api?t=search&extended=1&q=restartd+8"
+        }
+      ],
+      "upstream_between": []
+    },
+    {
+      "answer_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/21/2026 11:55:16 PM due to recent failures.\" />",
+      "answer_retry_after": "300",
+      "answer_status": 429,
+      "backoff_s": 300,
+      "label": "fail after the restart, its back-off over",
+      "secs_since_prowlarr_start": 1351,
+      "secs_since_restart": 301,
+      "site": "restartc",
+      "status": {
+        "disabledTill": "2026-12-21T22:55:16Z",
+        "indexerId": 3,
+        "initialFailure": "2026-12-21T22:43:59Z",
+        "mostRecentFailure": "2026-12-21T22:50:16Z"
+      },
+      "upstream": [
+        {
+          "recv_us": 1797893410679547,
+          "status": 200,
+          "uri": "/site/restartc/api?t=caps"
+        },
+        {
+          "recv_us": 1797893410744390,
+          "status": 500,
+          "uri": "/site/restartc/api?t=search&extended=1&q=restartc+9"
+        },
+        {
+          "recv_us": 1797893412749834,
+          "status": 500,
+          "uri": "/site/restartc/api?t=search&extended=1&q=restartc+9"
+        },
+        {
+          "recv_us": 1797893416577372,
+          "status": 500,
+          "uri": "/site/restartc/api?t=search&extended=1&q=restartc+9"
+        }
+      ],
+      "upstream_between": []
+    }
+  ],
+  "stopped_at_secs": 1044
+}

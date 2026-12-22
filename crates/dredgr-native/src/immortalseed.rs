@@ -45,7 +45,7 @@ pub const SPEC: Spec = Spec {
     description: "ImmortalSeed (iS) is a Private Torrent Tracker for MOVIES / TV / GENERAL",
     links: &["https://immortalseed.me/"],
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &[
         "native-login-first",
         "native-force-save",

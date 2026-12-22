@@ -65,7 +65,7 @@ pub const SPEC: Spec = Spec {
     description: "BeyondHD (BHD) is a Private Torrent Tracker for HD MOVIES / TV",
     links: &["https://beyond-hd.me/"],
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "beyondhd-negative-count"],
     pages: true,
     // Prowlarr's validator (observed `add-key-short`, `add-rss-long`, `add-key-wide`: .NET's

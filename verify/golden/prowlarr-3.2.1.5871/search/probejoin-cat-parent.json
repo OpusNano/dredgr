@@ -1,0 +1,48 @@
+{
+  "case": "cat-parent",
+  "content_types": [
+    "application/json"
+  ],
+  "definition": "dredgrprobejoin",
+  "items": [],
+  "now": 1797890460,
+  "params": [
+    [
+      "t",
+      "search"
+    ],
+    [
+      "q",
+      "x"
+    ],
+    [
+      "cat",
+      "5000"
+    ]
+  ],
+  "prowlarr": "3.2.1.5871",
+  "responses": [
+    "{\"data\":[{\"id\":1,\"a\":\"A\",\"b\":\"B\"},{\"id\":2,\"b\":\"B\"}]}\n"
+  ],
+  "settings": [],
+  "status": 200,
+  "upstream": [
+    {
+      "body": "",
+      "headers": [
+        [
+          "connection",
+          "close"
+        ],
+        [
+          "accept-encoding",
+          "gzip, br"
+        ]
+      ],
+      "method": "GET",
+      "uri": "/site/probejoin/api/pre?q=x&c=2_0&n=tv"
+    }
+  ],
+  "url": "http://127.0.9.15:18100/site/probejoin/",
+  "zone": "the rig's local zone, Central European time"
+}

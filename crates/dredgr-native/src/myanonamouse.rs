@@ -130,7 +130,7 @@ pub const SPEC: Spec = Spec {
     description: "MyAnonaMouse (MAM) is a large ebook and audiobook tracker.",
     links: &["https://www.myanonamouse.net/"],
     settings: SETTINGS,
-    compared_with: "3.1.0.5799",
+    compared_with: "3.2.1.5871",
     declared: &[
         "native-force-save",
         "native-add-empty",
@@ -344,9 +344,7 @@ impl MyAnonamouse {
             url.push_str(&format!("&tor[browse_lang][{i}]="));
             dredgr_engine::filter::push_url_encoded(l, &mut url);
         }
-        // The site's categories in the caps' order (`cats-*`); none asks all of them, as
-        // Prowlarr after 3.2.0.5840 (commit 3253468044) asks, not `tor[cat][]=0` (EXPLAINED
-        // `myanonamouse-2026-12`).
+        // The site's categories in the caps' order (`cats-*`); none asks all of them.
         let cats = self.caps.map.tracker_categories(&q.categories);
         for (i, c) in cats.iter().enumerate() {
             url.push_str(&format!("&tor[cat][{i}]={c}"));
@@ -565,11 +563,10 @@ impl Scalar {
     }
 
     /// A flag (`vip`, `free`, `personal_freeleech`, `fl_vip`): set when above 0. The site writes
-    /// numbers other than 0 and 1 there (Prowlarr issue 2924, read since its commit 3253468044
-    /// as an `int`: EXPLAINED `myanonamouse-2026-12`), so it is read as an `int` property
+    /// numbers other than 0 and 1 there (Prowlarr issue 2924), so it is read as an `int` property
     /// ([`Scalar::int32`]: `vip-two`, `vip-string`: `"1"`, `free-string-zero`; `free-float`:
     /// `1.0`, `vip-null`, `vip-string-true` and `vip-text` fail) or as `true` and `false`
-    /// (`vip-true`), which 3.1.0.5799 read.
+    /// (`vip-true`: EXPLAINED `myanonamouse-boolean-flags`).
     fn flag(self, field: &str) -> Result<bool, SearchError> {
         match self {
             Scalar::Bool(b) => Ok(b),

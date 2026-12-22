@@ -214,7 +214,7 @@ pub(crate) fn upstream_of(log: &[Value], site: &str, bodies: Option<&Path>) -> V
 
 pub fn run() -> bool {
     rig::ensure_contained();
-    let Some(scenario) = crate::scenario::stored("newznab", SCENARIO) else { return false };
+    let Some(scenario) = crate::scenario::stored_alone("newznab", SCENARIO) else { return false };
     let _mock = rig::start_mock();
     let version = rig::pin("PROWLARR_VERSION");
     let mut sites = sites(&scenario);

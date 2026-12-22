@@ -1,0 +1,1639 @@
+{
+  "indexer": 1,
+  "modes": [
+    {
+      "answers": [
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/1"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%2F",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/1/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%3Ft%3Dcaps",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/1?t=caps"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1?t=caps"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F999",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/999"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/999"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F999%2F",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/999/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/999/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/login"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/login"
+        }
+      ],
+      "authenticationMethod": "Forms",
+      "authenticationRequired": "Enabled",
+      "mode": "required",
+      "urlBase": "",
+      "xhr": [
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1",
+            "status": 401,
+            "type": null
+          },
+          "headers": [
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1",
+          "probe": "header"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1",
+            "status": 302,
+            "type": null
+          },
+          "headers": [
+            "xmlhttprequest"
+          ],
+          "method": "GET",
+          "path": "/1",
+          "probe": "header-lower-value"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1",
+            "status": 302,
+            "type": null
+          },
+          "headers": [
+            "XMLHttpRequest",
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1",
+          "probe": "header-twice"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%3FX-Requested-With%3DXMLHttpRequest",
+            "status": 401,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?X-Requested-With=XMLHttpRequest",
+          "probe": "query"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%3Fx-requested-with%3DXMLHttpRequest",
+            "status": 401,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?x-requested-with=XMLHttpRequest",
+          "probe": "query-lower-key"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%3FX-Requested-With%3Dxmlhttprequest",
+            "status": 302,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?X-Requested-With=xmlhttprequest",
+          "probe": "query-lower-value"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%3FX%252DRequested%252DWith%3DXMLHttpRequest",
+            "status": 401,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?X%2DRequested%2DWith=XMLHttpRequest",
+          "probe": "query-encoded-key"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%3FX-Requested-With%3DXMLHttpRequest%26X-Requested-With%3DXMLHttpRequest",
+            "status": 302,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?X-Requested-With=XMLHttpRequest&X-Requested-With=XMLHttpRequest",
+          "probe": "query-twice"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%3FX-Requested-With%3Dother",
+            "status": 401,
+            "type": null
+          },
+          "headers": [
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1?X-Requested-With=other",
+          "probe": "header-and-other-query"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%2F",
+            "status": 401,
+            "type": null
+          },
+          "headers": [
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1/",
+          "probe": "header"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%2F",
+            "status": 302,
+            "type": null
+          },
+          "headers": [
+            "xmlhttprequest"
+          ],
+          "method": "GET",
+          "path": "/1/",
+          "probe": "header-lower-value"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%2F",
+            "status": 302,
+            "type": null
+          },
+          "headers": [
+            "XMLHttpRequest",
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1/",
+          "probe": "header-twice"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%2F%3FX-Requested-With%3DXMLHttpRequest",
+            "status": 401,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?X-Requested-With=XMLHttpRequest",
+          "probe": "query"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%2F%3Fx-requested-with%3DXMLHttpRequest",
+            "status": 401,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?x-requested-with=XMLHttpRequest",
+          "probe": "query-lower-key"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%2F%3FX-Requested-With%3Dxmlhttprequest",
+            "status": 302,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?X-Requested-With=xmlhttprequest",
+          "probe": "query-lower-value"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%2F%3FX%252DRequested%252DWith%3DXMLHttpRequest",
+            "status": 401,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?X%2DRequested%2DWith=XMLHttpRequest",
+          "probe": "query-encoded-key"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%2F%3FX-Requested-With%3DXMLHttpRequest%26X-Requested-With%3DXMLHttpRequest",
+            "status": 302,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?X-Requested-With=XMLHttpRequest&X-Requested-With=XMLHttpRequest",
+          "probe": "query-twice"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/login?returnUrl=%2F1%2F%3FX-Requested-With%3Dother",
+            "status": 401,
+            "type": null
+          },
+          "headers": [
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1/?X-Requested-With=other",
+          "probe": "header-and-other-query"
+        }
+      ]
+    },
+    {
+      "answers": [
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/1"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/1/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1/"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/1?t=caps"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1?t=caps"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/999"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/999"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/999/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/999/"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/login"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/login"
+        }
+      ],
+      "authenticationMethod": "Forms",
+      "authenticationRequired": "DisabledForLocalAddresses",
+      "mode": "local",
+      "urlBase": "",
+      "xhr": [
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1",
+          "probe": "header"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [
+            "xmlhttprequest"
+          ],
+          "method": "GET",
+          "path": "/1",
+          "probe": "header-lower-value"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [
+            "XMLHttpRequest",
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1",
+          "probe": "header-twice"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?X-Requested-With=XMLHttpRequest",
+          "probe": "query"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?x-requested-with=XMLHttpRequest",
+          "probe": "query-lower-key"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?X-Requested-With=xmlhttprequest",
+          "probe": "query-lower-value"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?X%2DRequested%2DWith=XMLHttpRequest",
+          "probe": "query-encoded-key"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?X-Requested-With=XMLHttpRequest&X-Requested-With=XMLHttpRequest",
+          "probe": "query-twice"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1?X-Requested-With=other",
+          "probe": "header-and-other-query"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1/",
+          "probe": "header"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [
+            "xmlhttprequest"
+          ],
+          "method": "GET",
+          "path": "/1/",
+          "probe": "header-lower-value"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [
+            "XMLHttpRequest",
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1/",
+          "probe": "header-twice"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?X-Requested-With=XMLHttpRequest",
+          "probe": "query"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?x-requested-with=XMLHttpRequest",
+          "probe": "query-lower-key"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?X-Requested-With=xmlhttprequest",
+          "probe": "query-lower-value"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?X%2DRequested%2DWith=XMLHttpRequest",
+          "probe": "query-encoded-key"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?X-Requested-With=XMLHttpRequest&X-Requested-With=XMLHttpRequest",
+          "probe": "query-twice"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1/?X-Requested-With=other",
+          "probe": "header-and-other-query"
+        }
+      ]
+    },
+    {
+      "answers": [
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/1"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%2F",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/1/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%3Ft%3Dcaps",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/1?t=caps"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1?t=caps"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F999",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/999"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/999"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F999%2F",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/999/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/999/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F",
+            "status": 302,
+            "type": null
+          },
+          "method": "GET",
+          "path": "/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/login"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/login"
+        }
+      ],
+      "authenticationMethod": "Forms",
+      "authenticationRequired": "Enabled",
+      "mode": "required-base",
+      "urlBase": "/prowlarr",
+      "xhr": [
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1",
+            "status": 401,
+            "type": null
+          },
+          "headers": [
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1",
+          "probe": "header"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1",
+            "status": 302,
+            "type": null
+          },
+          "headers": [
+            "xmlhttprequest"
+          ],
+          "method": "GET",
+          "path": "/1",
+          "probe": "header-lower-value"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1",
+            "status": 302,
+            "type": null
+          },
+          "headers": [
+            "XMLHttpRequest",
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1",
+          "probe": "header-twice"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%3FX-Requested-With%3DXMLHttpRequest",
+            "status": 401,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?X-Requested-With=XMLHttpRequest",
+          "probe": "query"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%3Fx-requested-with%3DXMLHttpRequest",
+            "status": 401,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?x-requested-with=XMLHttpRequest",
+          "probe": "query-lower-key"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%3FX-Requested-With%3Dxmlhttprequest",
+            "status": 302,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?X-Requested-With=xmlhttprequest",
+          "probe": "query-lower-value"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%3FX%252DRequested%252DWith%3DXMLHttpRequest",
+            "status": 401,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?X%2DRequested%2DWith=XMLHttpRequest",
+          "probe": "query-encoded-key"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%3FX-Requested-With%3DXMLHttpRequest%26X-Requested-With%3DXMLHttpRequest",
+            "status": 302,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?X-Requested-With=XMLHttpRequest&X-Requested-With=XMLHttpRequest",
+          "probe": "query-twice"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%3FX-Requested-With%3Dother",
+            "status": 401,
+            "type": null
+          },
+          "headers": [
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1?X-Requested-With=other",
+          "probe": "header-and-other-query"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%2F",
+            "status": 401,
+            "type": null
+          },
+          "headers": [
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1/",
+          "probe": "header"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%2F",
+            "status": 302,
+            "type": null
+          },
+          "headers": [
+            "xmlhttprequest"
+          ],
+          "method": "GET",
+          "path": "/1/",
+          "probe": "header-lower-value"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%2F",
+            "status": 302,
+            "type": null
+          },
+          "headers": [
+            "XMLHttpRequest",
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1/",
+          "probe": "header-twice"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%2F%3FX-Requested-With%3DXMLHttpRequest",
+            "status": 401,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?X-Requested-With=XMLHttpRequest",
+          "probe": "query"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%2F%3Fx-requested-with%3DXMLHttpRequest",
+            "status": 401,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?x-requested-with=XMLHttpRequest",
+          "probe": "query-lower-key"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%2F%3FX-Requested-With%3Dxmlhttprequest",
+            "status": 302,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?X-Requested-With=xmlhttprequest",
+          "probe": "query-lower-value"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%2F%3FX%252DRequested%252DWith%3DXMLHttpRequest",
+            "status": 401,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?X%2DRequested%2DWith=XMLHttpRequest",
+          "probe": "query-encoded-key"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%2F%3FX-Requested-With%3DXMLHttpRequest%26X-Requested-With%3DXMLHttpRequest",
+            "status": 302,
+            "type": null
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?X-Requested-With=XMLHttpRequest&X-Requested-With=XMLHttpRequest",
+          "probe": "query-twice"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": "http://127.0.0.1:9696/prowlarr/login?returnUrl=%2Fprowlarr%2F1%2F%3FX-Requested-With%3Dother",
+            "status": 401,
+            "type": null
+          },
+          "headers": [
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1/?X-Requested-With=other",
+          "probe": "header-and-other-query"
+        }
+      ]
+    },
+    {
+      "answers": [
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/1"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/1/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1/"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/1?t=caps"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/1?t=caps"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/999"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/999"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/999/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/999/"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "method": "GET",
+          "path": "/login"
+        },
+        {
+          "answer": {
+            "body": "empty",
+            "location": null,
+            "status": 401,
+            "type": null
+          },
+          "method": "HEAD",
+          "path": "/login"
+        }
+      ],
+      "authenticationMethod": "Forms",
+      "authenticationRequired": "DisabledForLocalAddresses",
+      "mode": "local-base",
+      "urlBase": "/prowlarr",
+      "xhr": [
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1",
+          "probe": "header"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [
+            "xmlhttprequest"
+          ],
+          "method": "GET",
+          "path": "/1",
+          "probe": "header-lower-value"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [
+            "XMLHttpRequest",
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1",
+          "probe": "header-twice"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?X-Requested-With=XMLHttpRequest",
+          "probe": "query"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?x-requested-with=XMLHttpRequest",
+          "probe": "query-lower-key"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?X-Requested-With=xmlhttprequest",
+          "probe": "query-lower-value"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?X%2DRequested%2DWith=XMLHttpRequest",
+          "probe": "query-encoded-key"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1?X-Requested-With=XMLHttpRequest&X-Requested-With=XMLHttpRequest",
+          "probe": "query-twice"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1?X-Requested-With=other",
+          "probe": "header-and-other-query"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1/",
+          "probe": "header"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [
+            "xmlhttprequest"
+          ],
+          "method": "GET",
+          "path": "/1/",
+          "probe": "header-lower-value"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [
+            "XMLHttpRequest",
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1/",
+          "probe": "header-twice"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?X-Requested-With=XMLHttpRequest",
+          "probe": "query"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?x-requested-with=XMLHttpRequest",
+          "probe": "query-lower-key"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?X-Requested-With=xmlhttprequest",
+          "probe": "query-lower-value"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?X%2DRequested%2DWith=XMLHttpRequest",
+          "probe": "query-encoded-key"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [],
+          "method": "GET",
+          "path": "/1/?X-Requested-With=XMLHttpRequest&X-Requested-With=XMLHttpRequest",
+          "probe": "query-twice"
+        },
+        {
+          "answer": {
+            "body": "html",
+            "location": null,
+            "status": 200,
+            "type": "text/html"
+          },
+          "headers": [
+            "XMLHttpRequest"
+          ],
+          "method": "GET",
+          "path": "/1/?X-Requested-With=other",
+          "probe": "header-and-other-query"
+        }
+      ]
+    }
+  ],
+  "prowlarr": "3.2.1.5871",
+  "scenario": {
+    "modes": [
+      {
+        "authenticationMethod": "Forms",
+        "authenticationRequired": "Enabled",
+        "mode": "required",
+        "urlBase": ""
+      },
+      {
+        "authenticationMethod": "Forms",
+        "authenticationRequired": "DisabledForLocalAddresses",
+        "mode": "local",
+        "urlBase": ""
+      },
+      {
+        "authenticationMethod": "Forms",
+        "authenticationRequired": "Enabled",
+        "mode": "required-base",
+        "urlBase": "/prowlarr"
+      },
+      {
+        "authenticationMethod": "Forms",
+        "authenticationRequired": "DisabledForLocalAddresses",
+        "mode": "local-base",
+        "urlBase": "/prowlarr"
+      }
+    ],
+    "paths": [
+      "/{id}",
+      "/{id}/",
+      "/{id}?t=caps",
+      "/999",
+      "/999/",
+      "/",
+      "/login"
+    ],
+    "xhr": [
+      {
+        "headers": [
+          "XMLHttpRequest"
+        ],
+        "probe": "header",
+        "query": ""
+      },
+      {
+        "headers": [
+          "xmlhttprequest"
+        ],
+        "probe": "header-lower-value",
+        "query": ""
+      },
+      {
+        "headers": [
+          "XMLHttpRequest",
+          "XMLHttpRequest"
+        ],
+        "probe": "header-twice",
+        "query": ""
+      },
+      {
+        "headers": [],
+        "probe": "query",
+        "query": "X-Requested-With=XMLHttpRequest"
+      },
+      {
+        "headers": [],
+        "probe": "query-lower-key",
+        "query": "x-requested-with=XMLHttpRequest"
+      },
+      {
+        "headers": [],
+        "probe": "query-lower-value",
+        "query": "X-Requested-With=xmlhttprequest"
+      },
+      {
+        "headers": [],
+        "probe": "query-encoded-key",
+        "query": "X%2DRequested%2DWith=XMLHttpRequest"
+      },
+      {
+        "headers": [],
+        "probe": "query-twice",
+        "query": "X-Requested-With=XMLHttpRequest&X-Requested-With=XMLHttpRequest"
+      },
+      {
+        "headers": [
+          "XMLHttpRequest"
+        ],
+        "probe": "header-and-other-query",
+        "query": "X-Requested-With=other"
+      }
+    ],
+    "xhr_paths": [
+      "/{id}",
+      "/{id}/"
+    ]
+  }
+}

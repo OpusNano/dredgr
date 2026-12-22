@@ -24,9 +24,7 @@
 //!   missing factor is 1, not 0 (`speedapp-missing-factors`); counts below 0 and sums beyond 32
 //!   bits (`speedapp-out-of-range`); fields Prowlarr reads but does not use are not checked
 //!   (`speedapp-unused-fields`); the content type compared without case
-//!   (`speedapp-content-type-case`); rows Prowlarr fails on are left out (`rows-left-out`); the
-//!   site's Music Lossless category, added after Prowlarr 3.1.0.5799, is mapped
-//!   (`speedapp-categories-2026-12`).
+//!   (`speedapp-content-type-case`); rows Prowlarr fails on are left out (`rows-left-out`).
 
 use std::borrow::Cow;
 use std::time::Duration;
@@ -85,7 +83,7 @@ const fn spec(
         legacy,
         privacy: Privacy::Private,
         settings: SETTINGS,
-        compared_with: "3.1.0.5799",
+        compared_with: "3.2.1.5871",
         declared: DECLARED,
         pages: true,
         lengths: &[],

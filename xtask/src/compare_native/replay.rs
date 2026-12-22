@@ -49,9 +49,6 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
 const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("myanonamouse", "json-upper", "keyword", 429, 200, 3, "myanonamouse-json-type"),
     ("myanonamouse", "json-upper", "after", 429, 200, 3, "myanonamouse-json-type"),
-    ("myanonamouse", "vip-string", "vip-string", 429, 200, 3, "myanonamouse-2026-12"),
-    ("myanonamouse", "vip-two", "vip-two", 429, 200, 3, "myanonamouse-2026-12"),
-    ("myanonamouse", "free-string-zero", "free-string-zero", 429, 200, 3, "myanonamouse-2026-12"),
     ("mteamtp", "type-upper", "keyword", 429, 200, 3, "json-type-case"),
     ("mteamtp", "type-upper", "after", 429, 200, 3, "json-type-case"),
     ("knaben", "json-upper", "keyword", 429, 200, 1, "json-type-case"),
@@ -112,6 +109,7 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("bithdtv", "details-relative", "details-relative", 429, 200, 8, "bithdtv-relative-details-link"),
     ("revolutiontt", "banner-plain", "banner-plain", 429, 200, 8, "revolutiontt-rows"),
     ("revolutiontt", "two-tables", "two-tables", 429, 200, 8, "revolutiontt-rows"),
+    ("myanonamouse", "vip-true", "vip-true", 429, 200, 3, "myanonamouse-boolean-flags"),
     ("speedapp", "ctype-upper", "keyword", 429, 200, 3, "speedapp-content-type-case"),
     ("speedapp", "ctype-upper", "after", 429, 200, 3, "speedapp-content-type-case"),
     ("speedapp", "tags-bad", "tags-bad", 429, 200, 3, "speedapp-unused-fields"),
@@ -320,9 +318,6 @@ const MORE_ITEMS: &[(&str, &str, &str, usize, &str)] = &[
 /// the items are compared in the Jackett replay (`compare_jackett::replay`), where Jackett asks
 /// as dredgr does.
 const ASKS_MORE: &[(&str, &str, &str, usize, &str)] = &[
-    ("nzbindex", "cats", "other", 6, "nzbindex-other-category"),
-    ("nzbindex", "cats", "movies-and-other", 6, "nzbindex-other-category"),
-    ("nzbindex", "cats", "tv-other", 6, "nzbindex-other-category"),
     ("mteamtp", "cats-b", "movie-xxx", 15, "mteamtp-adult-movie-search"),
     ("mteamtp", "cats-b", "movie-mixed", 20, "mteamtp-adult-movie-search"),
 ];
@@ -961,8 +956,6 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("speedcd", "row-empty", "row-empty", 8, false),
     ("speedcd", "row-note", "row-note", 8, false),
     ("speedcd", "nested-table", "nested-table", 8, false),
-    ("xspeeds", "cat-none", "cat-none", 7, false),
-    ("xspeeds", "cat-text-only", "cat-text-only", 7, false),
     ("xspeeds", "cat-no-query", "cat-no-query", 7, false),
     ("xspeeds", "date-feb-30", "date-feb-30", 7, false),
     ("xspeeds", "date-hour-25", "date-hour-25", 7, false),
@@ -1792,196 +1785,10 @@ fn rutracker_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16)>, 
     form_dance("/forum/login.php", upstream, prowlarr)
 }
 
-/// RuTracker forums whose mapping in dredgr (Prowlarr's commit of 2026-11-29) differs from the
-/// recorded 2.7.0.5723's (EXPLAINED `rutracker-categories-2026-11`): ids the site added, removed
-/// or gave to another forum. Checked against the new mapping by dredgr-native's
-/// `rutracker::tests::forums_are_the_sites_current_ones`.
-const RUTRACKER_MOVED_FORUMS: &[&str] = &[
-    "173", "273", "625", "812", "893", "918", "922", "926", "1007", "1038", "1039", "1171", "1277", "1311", "1315",
-    "1336", "1339", "1340", "1346", "1396", "1434", "1472", "1669", "1949", "2016", "2068", "2147", "2171", "2315",
-    "2345", "2346", "2350", "2393", "2406", "2455", "2545", "2546",
-];
-
-const RUTRACKER_RENAMED_FORUMS: &[&str] = &[
-    "119", "136", "252", "599", "660", "773", "774", "1163", "1164", "1343", "1389", "1397", "1491", "1551", "1648",
-    "1668", "1755", "1757", "1772", "1842", "1852", "1884", "1885", "1890", "1893", "1950", "1987", "1997", "2086",
-    "2113", "2133", "2217", "2302", "2303", "2313", "2426", "2485", "2486", "2493", "2495", "2512", "2540",
-];
-
-/// A step's RuTracker requests with [`RUTRACKER_MOVED_FORUMS`] left out of each search's `f=`,
-/// the requests of one search (its forums asked 200 at a time, so the change moved where they
-/// split) joined into one and its forums sorted (the change also reordered forums within
-/// categories, an order the site ignores).
-fn rutracker_forums(requests: &[String]) -> Vec<String> {
-    let mut out: Vec<(String, Option<Vec<u32>>)> = Vec::new();
-    for request in requests {
-        let Some((head, list)) = request.split_once("&f=") else {
-            out.push((request.clone(), None));
-            continue;
-        };
-        assert!(!list.contains('&'), "a parameter after f=: {request}");
-        let ids = list
-            .split("%2C")
-            .filter(|id| !RUTRACKER_MOVED_FORUMS.contains(id))
-            .map(|id| id.parse().unwrap_or_else(|_| panic!("a forum id {id:?}")));
-        match out.last_mut() {
-            Some((last, Some(seen))) if last == head => seen.extend(ids),
-            _ => out.push((head.to_string(), Some(ids.collect()))),
-        }
-    }
-    out.into_iter()
-        .map(|(head, ids)| match ids {
-            Some(mut ids) => {
-                ids.sort_unstable();
-                format!("{head}&f={}", ids.iter().map(u32::to_string).collect::<Vec<_>>().join("%2C"))
-            }
-            None => head,
-        })
-        .collect()
-}
-
-/// A RuTracker caps document without the entries of forums the change moved or renamed, its
-/// forums' entries sorted (the change reordered some).
+/// Prowlarr's RuTracker caps with forum 1171's name as the site writes it, without the stray `З`
+/// Prowlarr's table starts it with (EXPLAINED `rutracker-1171-name`).
 fn rutracker_caps(caps: &str) -> String {
-    let forum = |line: &str| {
-        let id = line.trim_start().strip_prefix("<category id=\"")?.split('"').next()?.parse::<u32>().ok()?;
-        id.checked_sub(dredgr_engine::categories::custom_id("0"))
-    };
-    let changed = |id: u32| RUTRACKER_MOVED_FORUMS.iter().chain(RUTRACKER_RENAMED_FORUMS).any(|f| *f == id.to_string());
-    let mut lines: Vec<&str> = caps.lines().filter(|l| forum(l).is_none_or(|id| !changed(id))).collect();
-    let first = lines.iter().position(|l| forum(l).is_some()).unwrap_or(lines.len());
-    let end = first + lines[first..].iter().take_while(|l| forum(l).is_some()).count();
-    lines[first..end].sort_by_key(|l| forum(l));
-    lines.join("\n")
-}
-
-/// GazelleGames platforms dredgr maps that the recorded 2.7.0.5723 does not (EXPLAINED
-/// `gazellegames-switch-2`), as a search asks them (`artistcheck[]=`) and as the caps name them.
-const GAZELLEGAMES_ADDED_PLATFORMS: &[(&str, &str)] = &[("Switch+2", "Switch 2")];
-
-fn gazellegames_platforms(requests: &[String]) -> Vec<String> {
-    requests
-        .iter()
-        .map(|r| {
-            r.split('&')
-                .filter(|p| {
-                    !GAZELLEGAMES_ADDED_PLATFORMS
-                        .iter()
-                        .any(|(asked, _)| p.strip_prefix("artistcheck[]=") == Some(asked))
-                })
-                .collect::<Vec<_>>()
-                .join("&")
-        })
-        .collect()
-}
-
-/// NZBIndex's caps with the Other category the recorded 3.1.0.5799 does not declare (EXPLAINED
-/// `nzbindex-other-category`) written as that version's empty list; any other list is left as
-/// it is, so the comparison still fails on it.
-fn nzbindex_caps(caps: &str) -> String {
-    caps.replace("  <categories>\n    <category id=\"8000\" name=\"Other\" />\n  </categories>", "  <categories />")
-}
-
-/// A caps document without the entries of these site categories: (the site's id, its name).
-fn without_site_categories<'a>(caps: &str, added: impl Iterator<Item = (&'a str, &'a str)>) -> String {
-    let entries: Vec<String> = added
-        .map(|(id, name)| format!("<category id=\"{}\" name=\"{name}\" />", dredgr_engine::categories::custom_id(id)))
-        .collect();
-    caps.lines().filter(|l| !entries.iter().any(|e| l.trim() == e)).collect::<Vec<_>>().join("\n")
-}
-
-fn gazellegames_caps(caps: &str) -> String {
-    without_site_categories(caps, GAZELLEGAMES_ADDED_PLATFORMS.iter().map(|&(_, name)| (name, name)))
-}
-
-/// XSpeeds categories dredgr maps that the recorded 3.1.0.5799 does not (EXPLAINED
-/// `xspeeds-rules-2026-12`): (the site's id, its name).
-const XSPEEDS_ADDED_CATEGORIES: &[(&str, &str)] = &[("166", "Apps MacOS"), ("167", "Weekend Deluxe 4K pack")];
-
-/// Prowlarr's XSpeeds requests of a PC/Mac search (`cat=4030`) as the site's categories are now:
-/// Games PC Mac (107) and the added Apps MacOS (166) both PC/Mac, so the search asks every
-/// category (`category=0`), the site taking one (EXPLAINED `xspeeds-rules-2026-12`).
-fn xspeeds_categories_asked(requests: &[String], query: Option<&str>) -> Vec<String> {
-    if !query.is_some_and(|q| q.split(['?', '&']).any(|p| p == "cat=4030")) {
-        return requests.to_vec();
-    }
-    requests.iter().map(|r| r.replacen("category=107&", "category=0&", 1)).collect()
-}
-
-/// Prowlarr's MyAnonamouse requests as its commit 3253468044 sends them: a search of every
-/// category names none instead of `tor[cat][]=0` (EXPLAINED `myanonamouse-2026-12`).
-fn myanonamouse_categories_asked(request: &str) -> String {
-    request.replacen("&tor[cat][]=0", "", 1)
-}
-
-fn xspeeds_caps(caps: &str) -> String {
-    without_site_categories(caps, XSPEEDS_ADDED_CATEGORIES.iter().copied())
-}
-
-/// SpeedApp categories dredgr maps that the recorded 3.1.0.5799 does not (EXPLAINED
-/// `speedapp-categories-2026-12`): (the site's id, its name).
-const SPEEDAPP_ADDED_CATEGORIES: &[(&str, &str)] = &[("68", "Music Lossless")];
-
-/// The standard category only the added Music Lossless maps to, listed in dredgr's caps and not
-/// in the recorded 3.1.0.5799's.
-const SPEEDAPP_ADDED_SUBCAT: &str = "<subcat id=\"3040\" name=\"Audio/Lossless\" />";
-
-fn speedapp_caps(caps: &str) -> String {
-    let caps = without_site_categories(caps, SPEEDAPP_ADDED_CATEGORIES.iter().copied());
-    caps.lines().filter(|l| l.trim() != SPEEDAPP_ADDED_SUBCAT).collect::<Vec<_>>().join("\n")
-}
-
-/// Prowlarr's SpeedApp requests of an Audio search (`cat` naming 3000) as the site's categories
-/// are now: Music Lossless (68) asked right after Music Video (64), the last of Audio's before
-/// it (EXPLAINED `speedapp-categories-2026-12`).
-fn speedapp_categories_asked(requests: &[String], query: Option<&str>) -> Vec<String> {
-    let audio = query.is_some_and(|q| {
-        q.split(['?', '&'])
-            .filter_map(|p| p.strip_prefix("cat="))
-            .any(|cats| cats.split("%2C").flat_map(|c| c.split(',')).any(|c| c == "3000"))
-    });
-    if !audio {
-        return requests.to_vec();
-    }
-    requests
-        .iter()
-        .map(|r| {
-            let parts: Vec<&str> = r.split('&').collect();
-            parts
-                .iter()
-                .flat_map(|&p| {
-                    if p.split(' ').next() == Some("categories[]=64") {
-                        vec![p.to_string(), "categories[]=68".into()]
-                    } else {
-                        vec![p.to_string()]
-                    }
-                })
-                .collect::<Vec<_>>()
-                .join("&")
-        })
-        .collect()
-}
-
-/// The recorded 3.1.0.5799's XSpeeds seeding rule, ratio 0.8 without a seed time, and the one
-/// the site has now, 1.0 or 72 hours (EXPLAINED `xspeeds-rules-2026-12`): Prowlarr's items are
-/// given the new one, so the old rule anywhere else still fails the comparison.
-const XSPEEDS_OLD_RATIO: &str = "0.8";
-const XSPEEDS_RATIO: &str = "1";
-const XSPEEDS_SEED_TIME: &str = "259200";
-
-fn xspeeds_seeding(items: &mut [Item]) {
-    for item in items {
-        if item.get("attr:minimumratio").map(String::as_str) != Some(XSPEEDS_OLD_RATIO)
-            || item.contains_key("attr:minimumseedtime")
-        {
-            continue;
-        }
-        item.insert("attr:minimumratio".into(), XSPEEDS_RATIO.into());
-        item.insert("attr:minimumseedtime".into(), XSPEEDS_SEED_TIME.into());
-        if let Some(order) = item.get_mut("order") {
-            *order = order.replace("attr:minimumratio", "attr:minimumratio attr:minimumseedtime");
-        }
-    }
+    caps.replace("name=\"З|- Новинки", "name=\"|- Новинки")
 }
 
 /// Prowlarr's requests of a Shazbat search with each show tab answered 5xx counted three times:
@@ -2773,9 +2580,6 @@ async fn replay_group(
                         })
                         .collect();
                     let mut ours = feed_items(&body);
-                    if t.name == "xspeeds" {
-                        xspeeds_seeding(&mut theirs);
-                    }
                     if let Some(&(_, fixed, zone, _)) = site_zone {
                         for item in &mut theirs {
                             let Some(p) =
@@ -2906,27 +2710,7 @@ async fn replay_group(
                         diffs.push(format!("{label}: not Prowlarr's back-off document: {ours}"));
                     }
                 } else if let Err(first) = if t.name == "rutracker" {
-                    crate::corpus::caps_compare(
-                        &rutracker_caps(s["body"].as_str().expect("caps body")),
-                        &rutracker_caps(&ours),
-                    )
-                } else if t.name == "nzbindex" {
-                    crate::corpus::caps_compare(s["body"].as_str().expect("caps body"), &nzbindex_caps(&ours))
-                } else if t.name == "gazellegames" {
-                    crate::corpus::caps_compare(
-                        &gazellegames_caps(s["body"].as_str().expect("caps body")),
-                        &gazellegames_caps(&ours),
-                    )
-                } else if t.name == "xspeeds" {
-                    crate::corpus::caps_compare(
-                        &xspeeds_caps(s["body"].as_str().expect("caps body")),
-                        &xspeeds_caps(&ours),
-                    )
-                } else if t.name == "speedapp" {
-                    crate::corpus::caps_compare(
-                        &speedapp_caps(s["body"].as_str().expect("caps body")),
-                        &speedapp_caps(&ours),
-                    )
+                    crate::corpus::caps_compare(&rutracker_caps(s["body"].as_str().expect("caps body")), &ours)
                 } else {
                     crate::corpus::caps_compare(s["body"].as_str().expect("caps body"), &ours)
                 } {
@@ -3184,21 +2968,6 @@ async fn replay_group(
         } else {
             (theirs, ours)
         };
-        let (theirs, ours) =
-            if t.name == "rutracker" { (rutracker_forums(&theirs), rutracker_forums(&ours)) } else { (theirs, ours) };
-        let (theirs, ours) = if t.name == "gazellegames" {
-            (gazellegames_platforms(&theirs), gazellegames_platforms(&ours))
-        } else {
-            (theirs, ours)
-        };
-        let theirs = if t.name == "xspeeds" { xspeeds_categories_asked(&theirs, s["query"].as_str()) } else { theirs };
-        let theirs =
-            if t.name == "speedapp" { speedapp_categories_asked(&theirs, s["query"].as_str()) } else { theirs };
-        let theirs: Vec<String> = if t.name == "myanonamouse" {
-            theirs.iter().map(|r| myanonamouse_categories_asked(r)).collect()
-        } else {
-            theirs
-        };
         let (theirs, ours) = if t.name == "anidub" {
             (
                 anidub_dance(
@@ -3247,7 +3016,7 @@ async fn replay_group(
                 .map(|u| {
                     let uri = u["uri"].as_str().unwrap_or("");
                     shape(
-                        &if t.name == "myanonamouse" { myanonamouse_categories_asked(uri) } else { uri.to_string() },
+                        uri,
                         &mut u["headers"]
                             .as_array()
                             .into_iter()
@@ -3392,7 +3161,8 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>, Vec<Answer>, Vec<(St
         // Prowlarr it was compared with, the differences declared in EXPLAINED.
         let spec =
             dredgr_native::spec(t.name).unwrap_or_else(|| panic!("{}: not a native tracker of dredgr's", t.name));
-        assert_eq!(spec.compared_with, rig::pin("PROWLARR_VERSION"), "{}: compared_with", t.name);
+        assert_eq!(doc["prowlarr"], super::reference_version(t.name).as_str(), "{}: the golden's Prowlarr", t.name);
+        assert_eq!(doc["prowlarr"], spec.compared_with, "{}: compared_with", t.name);
         let explained = std::fs::read_to_string(rig::root().join("verify/EXPLAINED.toml")).expect("EXPLAINED.toml");
         for d in spec.declared {
             assert!(explained.contains(&format!("what = \"{d}: ")), "{}: {d} is not in verify/EXPLAINED.toml", t.name);
