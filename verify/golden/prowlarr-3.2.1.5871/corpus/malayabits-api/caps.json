@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"100004\" name=\"Book\" />\n    <category id=\"100001\" name=\"Movie\" />\n    <category id=\"100003\" name=\"Musik\" />\n    <category id=\"100002\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "malayabits-api",
   "file": "v11/malayabits-api.yml",
-  "inputs": "321e5c813664e25e6439da91462c353e0c838020",
+  "inputs": "56ff10bfeeb8be99200977b629dc7ace32b848a0",
   "prowlarr": "3.2.1.5871",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"100001\" name=\"Raw Animes\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "anisource",
   "file": "v11/anisource.yml",
-  "inputs": "b9af0c14953009be18873064bd3aba5ccb8e9c13",
+  "inputs": "766058db4a4a0eac7bcc0c1146e991742dfce9be",
   "prowlarr": "3.2.1.5871",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

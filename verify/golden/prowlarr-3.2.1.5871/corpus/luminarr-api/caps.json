@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"100001\" name=\"Movies\" />\n    <category id=\"100002\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "luminarr-api",
   "file": "v11/luminarr-api.yml",
-  "inputs": "7fe89e0906e4d3e9f5dc2c9ce6720374c783081a",
+  "inputs": "5891073566d6e1289356d79500a7c304e3d5021f",
   "prowlarr": "3.2.1.5871",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

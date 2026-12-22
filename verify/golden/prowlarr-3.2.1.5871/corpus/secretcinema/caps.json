@@ -1,50 +1,72 @@
 {
-  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"127246\" name=\"Other\" />\n  </categories>\n  <tags />\n</caps>",
-  "definition": "torrentproject2",
-  "file": "v11/torrentproject2.yml",
-  "inputs": "2d78dbb3415c07c00ca4fc5a872e0079dfa4ac54",
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,year\" />\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,year\" />\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,year\" />\n    <book-search available=\"yes\" supportedParams=\"q,year\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"103000\" name=\"Audio\" />\n    <category id=\"107000\" name=\"Books\" />\n    <category id=\"102000\" name=\"Movies\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "secretcinema",
+  "file": "v11/secretcinema.yml",
+  "inputs": "6e01b0751884203ba8ca6b8d80a59e0869afc97e",
   "prowlarr": "3.2.1.5871",
   "schema": {
     "added": "0001-01-01T00:00:00Z",
     "appProfileId": 0,
     "capabilities": {
       "bookSearchParams": [
-        "q"
+        "q",
+        "year"
       ],
       "categories": [
         {
-          "id": 8000,
-          "name": "Other",
+          "id": 2000,
+          "name": "Movies",
           "subCategories": []
         },
         {
-          "id": 127246,
-          "name": "Other",
+          "id": 102000,
+          "name": "Movies",
+          "subCategories": []
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": []
+        },
+        {
+          "id": 103000,
+          "name": "Audio",
+          "subCategories": []
+        },
+        {
+          "id": 7000,
+          "name": "Books",
+          "subCategories": []
+        },
+        {
+          "id": 107000,
+          "name": "Books",
           "subCategories": []
         }
       ],
       "limitsDefault": 100,
       "limitsMax": 100,
       "movieSearchParams": [
-        "q"
+        "q",
+        "imdbId",
+        "year"
       ],
       "musicSearchParams": [
-        "q"
+        "q",
+        "artist",
+        "album",
+        "year"
       ],
       "searchParams": [
         "q",
         "q"
       ],
       "supportsRawSearch": false,
-      "tvSearchParams": [
-        "q",
-        "season",
-        "ep"
-      ]
+      "tvSearchParams": []
     },
     "configContract": "CardigannSettings",
-    "definitionName": "torrentproject2",
-    "description": "TorrentProject2 is a Public torrent meta-search engine",
+    "definitionName": "secretcinema",
+    "description": "Secret Cinema is a Private ratioless site for rare MOVIES.",
     "downloadClientId": 0,
     "enable": true,
     "fields": [
@@ -56,7 +78,7 @@
         "order": 0,
         "privacy": "normal",
         "type": "textbox",
-        "value": "torrentproject2"
+        "value": "secretcinema"
       },
       {
         "advanced": false,
@@ -181,87 +203,44 @@
       {
         "advanced": false,
         "isFloat": false,
-        "label": "Only include verifed content in results",
-        "name": "filter-verified",
+        "label": "API Key",
+        "name": "apikey",
         "order": 0,
         "privacy": "normal",
-        "type": "checkbox",
-        "value": false
+        "type": "textbox"
       },
       {
         "advanced": false,
         "isFloat": false,
-        "label": "Sort requested from site",
-        "name": "sort",
+        "label": "About your API key",
+        "name": "info_key",
         "order": 1,
         "privacy": "normal",
-        "selectOptions": [
-          {
-            "name": "created desc",
-            "order": 0,
-            "value": 0
-          },
-          {
-            "name": "created asc",
-            "order": 0,
-            "value": 1
-          },
-          {
-            "name": "seeders",
-            "order": 0,
-            "value": 2
-          },
-          {
-            "name": "size",
-            "order": 0,
-            "value": 3
-          }
-        ],
-        "type": "select",
-        "value": 0
-      },
-      {
-        "advanced": false,
-        "helpLink": "https://wiki.servarr.com/prowlarr/faq#prowlarr-will-not-sync-x-indexer-to-app",
-        "isFloat": false,
-        "label": "About TorrentProject2 Categories",
-        "name": "info_category_8000",
-        "order": 2,
-        "privacy": "normal",
         "type": "info",
-        "value": "TorrentProject2 does not return categories in its search results. To sync to your apps, include 8000(Other) in your Apps' Sync Categories."
+        "value": "You can generate your API Key by accessing the <a href=\"https://secret-cinema.pw/\" target=\"_blank\">Secret Cinema Settings</a> page and scrolling down to the <b>Access Settings</b> section."
       }
     ],
     "implementation": "Cardigann",
     "implementationName": "Cardigann",
     "indexerUrls": [
-      "http://127.10.86.126:18100/"
+      "http://127.10.178.237:18100/"
     ],
-    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#torrentproject2",
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#secretcinema",
     "language": "en-US",
-    "legacyUrls": [
-      "https://torrentproject2.se/",
-      "https://torrentproject2.com/",
-      "https://torrentproject.torrentbay.st/",
-      "https://torrentproject2.net/",
-      "https://torrentproject2.org/",
-      "https://torrentproject.info/",
-      "https://torrentproject.biz/",
-      "https://torrentproject.xyz/"
-    ],
-    "name": "TorrentProject2",
+    "legacyUrls": [],
+    "name": "Secret Cinema",
     "presets": [],
     "priority": 25,
-    "privacy": "public",
+    "privacy": "private",
     "protocol": "torrent",
     "redirect": false,
-    "sortName": "torrentproject2",
+    "sortName": "secret cinema",
     "supportsPagination": false,
     "supportsRedirect": false,
     "supportsRss": true,
     "supportsSearch": true,
     "tags": []
   },
-  "sha1": "6c7c75a1e07248999f6f499d63779e5e52ec757c",
+  "sha1": "5bdda4e54d6dfdbdd842c428dc2297d22cfbb9b0",
   "status": 200
 }

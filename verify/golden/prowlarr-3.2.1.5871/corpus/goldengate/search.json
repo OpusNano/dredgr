@@ -1,6 +1,6 @@
 {
   "answers": "04babe49daf8a1b8d9e8dd51c009b811701e5394",
-  "answers_l3": "6b0257007ea4c76f6d55dbad650220aa6cde5632",
+  "answers_l3": "f8f80edba474f45d94c7bd1f6830286ce5492268",
   "cases": [
     {
       "case": "rss",
@@ -43,7 +43,7 @@
             ]
           ],
           "status": 302,
-          "uri": "/selection.php?blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&sort=added_desc"
         },
         {
           "body": "",
@@ -192,7 +192,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&sort=added_desc"
         }
       ]
     },
@@ -234,7 +234,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=hello+world&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=hello+world&sort=added_desc"
         },
         {
           "body": "",
@@ -383,7 +383,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=hello+world&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=hello+world&sort=added_desc"
         }
       ]
     },
@@ -425,7 +425,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&sort=added_desc"
         },
         {
           "body": "",
@@ -574,7 +574,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&sort=added_desc"
         }
       ]
     },
@@ -624,7 +624,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=x&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=x&sort=added_desc"
         },
         {
           "body": "",
@@ -773,7 +773,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=x&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=x&sort=added_desc"
         }
       ]
     },
@@ -819,7 +819,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?c32=1&c26=1&c259=1&c222=1&c157=1&search=x&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=x&sort=added_desc"
         },
         {
           "body": "",
@@ -968,7 +968,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?c32=1&c26=1&c259=1&c222=1&c157=1&search=x&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=x&sort=added_desc"
         }
       ]
     },
@@ -1014,7 +1014,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?c32=1&c208=1&c196=1&c217=1&c250=1&c204=1&c124=1&c114=1&c28=1&c26=1&c258=1&c259=1&c222=1&c226=1&c157=1&c239=1&c244=1&c245=1&search=x&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=x&sort=added_desc"
         },
         {
           "body": "",
@@ -1163,7 +1163,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?c32=1&c208=1&c196=1&c217=1&c250=1&c204=1&c124=1&c114=1&c28=1&c26=1&c258=1&c259=1&c222=1&c226=1&c157=1&c239=1&c244=1&c245=1&search=x&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=x&sort=added_desc"
         }
       ]
     },
@@ -1209,7 +1209,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?c32=1&c26=1&c259=1&c222=1&c157=1&search=x&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=x&sort=added_desc"
         },
         {
           "body": "",
@@ -1358,7 +1358,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?c32=1&c26=1&c259=1&c222=1&c157=1&search=x&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=x&sort=added_desc"
         }
       ]
     },
@@ -1377,7 +1377,7 @@
         ],
         [
           "cat",
-          "100032"
+          "100260"
         ]
       ],
       "status": 200,
@@ -1404,7 +1404,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?c32=1&search=x&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=x&sort=added_desc"
         },
         {
           "body": "",
@@ -1553,7 +1553,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?c32=1&search=x&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=x&sort=added_desc"
         }
       ]
     },
@@ -1572,7 +1572,7 @@
         ],
         [
           "cat",
-          "6080,2040"
+          "7050,2040"
         ]
       ],
       "status": 200,
@@ -1599,7 +1599,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?c32=1&c26=1&c259=1&c222=1&c157=1&c76=1&search=x&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=x&sort=added_desc"
         },
         {
           "body": "",
@@ -1748,7 +1748,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?c32=1&c26=1&c259=1&c222=1&c157=1&c76=1&search=x&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=x&sort=added_desc"
         }
       ]
     },
@@ -1852,7 +1852,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=The+Show+S01E02&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=The+Show+S01E02&sort=added_desc"
         },
         {
           "body": "",
@@ -2001,7 +2001,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=The+Show+S01E02&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=The+Show+S01E02&sort=added_desc"
         }
       ]
     },
@@ -2047,7 +2047,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=The+Show+S03&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=The+Show+S03&sort=added_desc"
         },
         {
           "body": "",
@@ -2196,7 +2196,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=The+Show+S03&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=The+Show+S03&sort=added_desc"
         }
       ]
     },
@@ -2246,7 +2246,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=Daily+Show+2024.01.15&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=Daily+Show+2024.01.15&sort=added_desc"
         },
         {
           "body": "",
@@ -2395,7 +2395,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=Daily+Show+2024.01.15&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=Daily+Show+2024.01.15&sort=added_desc"
         }
       ]
     },
@@ -2458,7 +2458,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&sort=added_desc"
         },
         {
           "body": "",
@@ -2607,7 +2607,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&sort=added_desc"
         }
       ]
     },
@@ -2699,7 +2699,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=The+Matrix&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=The+Matrix&sort=added_desc"
         },
         {
           "body": "",
@@ -2848,7 +2848,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=The+Matrix&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=The+Matrix&sort=added_desc"
         }
       ]
     },
@@ -2957,7 +2957,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=x&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=x&sort=added_desc"
         },
         {
           "body": "",
@@ -3106,7 +3106,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=x&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=x&sort=added_desc"
         }
       ]
     },
@@ -3173,7 +3173,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=x&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=x&sort=added_desc"
         },
         {
           "body": "",
@@ -3322,24 +3322,24 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?search=x&blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&search=x&sort=added_desc"
         }
       ]
     },
     {
-      "asked": 1797895685,
+      "asked": 1797899974,
       "case": "l3-rss",
       "error": null,
-      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n  </channel>\n</rss>",
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description />\n      <guid>http://127.10.202.212:18100/download_ssl.php?torrent=1001</guid>\n      <prowlarrindexer id=\"3\" type=\"private\">corpus goldengate</prowlarrindexer>\n      <comments>http://127.10.202.212:18100/details.php?id=1001</comments>\n      <pubDate>Mon, 21 Dec 2026 00:30:05 +0100</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/3/download?apikey={APIKEY}&amp;link=dHgyRFNLOTRRdEJuSUpoUUNkRUtQelBjUkR5TWVjNlY5QzZIaDRRdVRITVdzc1pwMVN1WWRwNnVwdTlhRGFLWjlsdFZRaWgzV2dXakxLcS9nS3lkbnBmcWEvOXQrdGw4KzZCMlVwR09kTXc9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>2040</category>\n      <category>100260</category>\n      <enclosure url=\"http://127.0.0.1:9696/3/download?apikey={APIKEY}&amp;link=dHgyRFNLOTRRdEJuSUpoUUNkRUtQelBjUkR5TWVjNlY5QzZIaDRRdVRITVdzc1pwMVN1WWRwNnVwdTlhRGFLWjlsdFZRaWgzV2dXakxLcS9nS3lkbnBmcWEvOXQrdGw4KzZCMlVwR09kTXc9&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2040\" />\n      <torznab:attr name=\"category\" value=\"100260\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"0133093\" />\n      <torznab:attr name=\"tmdbid\" value=\"603\" />\n      <torznab:attr name=\"seeders\" value=\"27\" />\n      <torznab:attr name=\"files\" value=\"345\" />\n      <torznab:attr name=\"grabs\" value=\"5\" />\n      <torznab:attr name=\"peers\" value=\"10026\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"172800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1001.jpg\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description />\n      <guid>http://127.10.202.212:18100/download_ssl.php?torrent=1002</guid>\n      <prowlarrindexer id=\"3\" type=\"private\">corpus goldengate</prowlarrindexer>\n      <comments>http://127.10.202.212:18100/details.php?id=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:00 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/3/download?apikey={APIKEY}&amp;link=YUY4ZHNQR21VZ3dqYWN0cWtMWWxOcDFBdEVOTnBKYlFndFFhUEhVYms3WVFYV1dUMzNrUG14ekZyVzJGbWp0NzlrRTVsbE5oUW9FUm5Ja0xZTHRGc3BjT0plNURmaW91WlNpRldScUlVUnc9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>2040</category>\n      <category>100032</category>\n      <enclosure url=\"http://127.0.0.1:9696/3/download?apikey={APIKEY}&amp;link=YUY4ZHNQR21VZ3dqYWN0cWtMWWxOcDFBdEVOTnBKYlFndFFhUEhVYms3WVFYV1dUMzNrUG14ekZyVzJGbWp0NzlrRTVsbE5oUW9FUm5Ja0xZTHRGc3BjT0plNURmaW91WlNpRldScUlVUnc9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2040\" />\n      <torznab:attr name=\"category\" value=\"100032\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"0944947\" />\n      <torznab:attr name=\"tmdbid\" value=\"1399\" />\n      <torznab:attr name=\"seeders\" value=\"9999\" />\n      <torznab:attr name=\"files\" value=\"3\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"10004\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"172800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1002.jpg\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description />\n      <guid>http://127.10.202.212:18100/download_ssl.php?torrent=1003</guid>\n      <prowlarrindexer id=\"3\" type=\"private\">corpus goldengate</prowlarrindexer>\n      <comments>http://127.10.202.212:18100/details.php?id=1003</comments>\n      <pubDate>Mon, 21 Dec 2026 00:59:59 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/3/download?apikey={APIKEY}&amp;link=aWlLNCszQkNXU3E0bjNwN1VrUHVyWFpsV2VSMzlYUDh2RUhyaTlXcGc2bHZmaXAyM29TUVBuR2F3N3VWVjlHQnVRejJqSTZQZS9KM1VEZlRCT3ZIMG54SDlZa1hWSmFEQzVhcmFoMXdrdms9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>2080</category>\n      <category>100268</category>\n      <enclosure url=\"http://127.0.0.1:9696/3/download?apikey={APIKEY}&amp;link=aWlLNCszQkNXU3E0bjNwN1VrUHVyWFpsV2VSMzlYUDh2RUhyaTlXcGc2bHZmaXAyM29TUVBuR2F3N3VWVjlHQnVRejJqSTZQZS9KM1VEZlRCT3ZIMG54SDlZa1hWSmFEQzVhcmFoMXdrdms9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2080\" />\n      <torznab:attr name=\"category\" value=\"100268\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"10872600\" />\n      <torznab:attr name=\"tmdbid\" value=\"82\" />\n      <torznab:attr name=\"seeders\" value=\"5\" />\n      <torznab:attr name=\"files\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"17\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"172800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1003.jpg\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description />\n      <guid>http://127.10.202.212:18100/download_ssl.php?torrent=1004</guid>\n      <prowlarrindexer id=\"3\" type=\"private\">corpus goldengate</prowlarrindexer>\n      <comments>http://127.10.202.212:18100/details.php?id=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/3/download?apikey={APIKEY}&amp;link=RVFIcDc2bEEyczlJRjViMDN4TTIyMmxRa3B1Mk04ZEJKNmFOKzZ2T1ZHb1dNYnVXbjR3Vy9mWm5iZFBkc0l5MEExTmlyanpCSlRDc2Jpa29HREJlSXlsMXZiRGRSZWR1bG4vd2xyV2Z2dTA9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>2045</category>\n      <category>100196</category>\n      <enclosure url=\"http://127.0.0.1:9696/3/download?apikey={APIKEY}&amp;link=RVFIcDc2bEEyczlJRjViMDN4TTIyMmxRa3B1Mk04ZEJKNmFOKzZ2T1ZHb1dNYnVXbjR3Vy9mWm5iZFBkc0l5MEExTmlyanpCSlRDc2Jpa29HREJlSXlsMXZiRGRSZWR1bG4vd2xyV2Z2dTA9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2045\" />\n      <torznab:attr name=\"category\" value=\"100196\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"0111161\" />\n      <torznab:attr name=\"tmdbid\" value=\"121361\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"files\" value=\"27\" />\n      <torznab:attr name=\"grabs\" value=\"345\" />\n      <torznab:attr name=\"peers\" value=\"12\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"172800\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"coverurl\" value=\"http://127.0.0.1:9/posters/1004.jpg\" />\n    </item>\n  </channel>\n</rss>",
       "generated": {
         "pages_tried": 2,
         "rows_on_page": 4,
-        "rows_read_by_dredgr": 0
+        "rows_read_by_dredgr": 4
       },
-      "items": 0,
-      "now": 1797895690,
+      "items": 4,
+      "now": 1797899975,
       "page": {
-        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><div class=\"selection_wrap\"><div class=\"kat_cat_pic_name\">32</div><div class=\"kat_cat_pic_name_b\">32</div><a class=\"selection_a\" href=\"details.php?id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a><div id=\"details1001\"><img src=\"http://127.0.0.1:9/posters/1001.jpg\"></div><div class=\"selection_unter_ad\">1288490189</div><div class=\"selection_unter_ae\">9999</div><div class=\"selection_unter_ab\">2026-07-15T22:30:05.000000Z</div><div class=\"selection_unter_aa\">12</div><div class=\"selection_unter_aaa\">0</div></div>\n<div class=\"selection_wrap\"><div class=\"kat_cat_pic_name\">208</div><div class=\"kat_cat_pic_name_b\">208</div><a class=\"selection_a\" href=\"http://127.10.202.212:18100/details.php?id=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a><div id=\"details1001\"><img src=\"http://127.0.0.1:9/posters/1002.jpg\"></div><div class=\"selection_unter_ad\">734003200</div><div class=\"selection_unter_ae\">5</div><div class=\"selection_unter_ab\">03.01.2026 08:05:09</div><div class=\"selection_unter_aa\">0</div><div class=\"selection_unter_aaa\">345</div></div>\n<div class=\"selection_wrap\"><div class=\"kat_cat_pic_name\">196</div><div class=\"kat_cat_pic_name_b\">196</div><a class=\"selection_a\" href=\"http://127.10.202.212:18100/details.php?id=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a><div id=\"details1001\"><img src=\"http://127.0.0.1:9/posters/1003.jpg\"></div><div class=\"selection_unter_ad\">52428800000</div><div class=\"selection_unter_ae\">12</div><div class=\"selection_unter_ab\">2026-11-10T23:59:59.000000Z</div><div class=\"selection_unter_aa\">345</div><div class=\"selection_unter_aaa\">3</div></div>\n<div class=\"selection_wrap\"><div class=\"kat_cat_pic_name\">217</div><div class=\"kat_cat_pic_name_b\">217</div><a class=\"selection_a\" href=\"http://127.10.202.212:18100/details.php?id=1004\">Ünïcode &amp; Co's Show S03 Complete 720p</a><div id=\"details1001\"><img src=\"http://127.0.0.1:9/posters/1004.jpg\"></div><div class=\"selection_unter_ad\">1048576</div><div class=\"selection_unter_ae\">0</div><div class=\"selection_unter_aa\">3</div><div class=\"selection_unter_aaa\">1</div></div>\n<a href=\"logout.php\"></a></body></html>\n",
+        "body": "<!DOCTYPE html>\n<html><head><title>Torrents</title></head><body><table><tbody><tr></tr><tr><td><a href=\"cart.php?cat=260\"></a></td><td><a href=\"download_ssl.php?torrent=1001\"></a></td><td><img class=\"sl_pic_thumb\" src=\"http://127.0.0.1:9/posters/1001.jpg\"></td><td><a href=\"details.php?id=1001\">The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</a></td><td><a href=\"imdb.com/de/title/tt0133093\"></a></td><td><a href=\"themoviedb.org/movie/603\"></a></td><td></td><td>345</td><td></td><td></td><td>Gestern 2026-07-15T22:30:05.000000Z</td><td>1288490189</td><td><span>27</span><span>9999</span><span></span><span>5</span></td></tr>\n<tr><td><a href=\"cart.php?cat=32\"></a></td><td><a href=\"download_ssl.php?torrent=1002\"></a></td><td><img class=\"sl_pic_thumb\" src=\"http://127.0.0.1:9/posters/1002.jpg\"></td><td><a href=\"http://127.10.202.212:18100/details.php?id=1002\">A Movie (1999) 2160p UHD BluRay x265 HDR</a><span>OnlyUp </span></td><td><a href=\"imdb.com/de/title/tt0944947\"></a></td><td><a href=\"themoviedb.org/movie/1399\"></a></td><td></td><td>3</td><td></td><td></td><td>03.01.2026 08:05</td><td>734003200</td><td><span>9999</span><span>5</span><span></span><span>12</span></td></tr>\n<tr><td><a href=\"cart.php?cat=268\"></a></td><td><a href=\"download_ssl.php?torrent=1003\"></a></td><td><img class=\"sl_pic_thumb\" src=\"http://127.0.0.1:9/posters/1003.jpg\"></td><td><a href=\"http://127.10.202.212:18100/details.php?id=1003\">Artist Name - Album Title (2024) [FLAC 24-96]</a></td><td><a href=\"imdb.com/de/title/tt10872600\"></a></td><td><a href=\"themoviedb.org/movie/82\"></a></td><td></td><td>1</td><td></td><td></td><td>Gestern 2026-11-10T23:59:59.000000Z</td><td>52428800000</td><td><span>5</span><span>12</span><span></span><span>0</span></td></tr>\n<tr><td><a href=\"cart.php?cat=196\"></a></td><td><a href=\"download_ssl.php?torrent=1004\"></a></td><td><img class=\"sl_pic_thumb\" src=\"http://127.0.0.1:9/posters/1004.jpg\"></td><td><a href=\"http://127.10.202.212:18100/details.php?id=1004\">Ünïcode &amp; Co's Show S03 Complete 720p</a><span>OnlyUp </span></td><td><a href=\"imdb.com/de/title/tt0111161\"></a></td><td><a href=\"themoviedb.org/movie/121361\"></a></td><td></td><td>27</td><td></td><td></td><td>29.03.2026 01:30</td><td>1048576</td><td><span>12</span><span>0</span><span></span><span>345</span></td></tr>\n</tbody></table><a href=\"logout.php\"></a></body></html>\n",
         "content_type": "text/html; charset=utf-8"
       },
       "params": [
@@ -3372,7 +3372,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/selection.php?blah=0&orderby=added&sort=desc"
+          "uri": "/cart.php?cat=0&sort=added_desc"
         }
       ]
     }
@@ -3381,12 +3381,12 @@
   "definition": "goldengate",
   "file": "v11/goldengate.yml",
   "indexer": {
-    "id": 182,
+    "id": 3,
     "name": "corpus goldengate"
   },
-  "inputs": "ac243a2e0575d505c2fcaa2878dc4d14033e8186",
-  "inputs_l3": "b4d09e37ef65e458f9a750fd1c16fc4887eaec49",
-  "now": 1797894811,
+  "inputs": "44d8b5c4afcf94fd38ab1db83daba0f60b4e4595",
+  "inputs_l3": "cae3599de6ac575aeff6b80b39b382e9d44fd84f",
+  "now": 1797899763,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"
@@ -3402,7 +3402,7 @@
       "dredgr"
     ]
   ],
-  "sha1": "f2e61888c6bcaf83176653ad163fa0b2d33c2285",
+  "sha1": "10d31f18f1cb58a1c75ceb6a5804941b6494e937",
   "url": "http://127.10.202.212:18100/",
   "zone": "the rig's local zone, Central European time"
 }

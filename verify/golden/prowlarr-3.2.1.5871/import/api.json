@@ -2527,7 +2527,7 @@
       "launchBrowser": true,
       "logLevel": "debug",
       "logSizeLimit": 1,
-      "password": "5Vc8B12kcTsJT7AVptLBJ+qlZ8RoMoKCC5L189IICMo=",
+      "password": "e10pA8IA8JZWyDhWALWcr/FgTnGbFG5vjWrbqKVofV0=",
       "passwordConfirmation": "",
       "port": 9696,
       "proxyBypassFilter": "127.0.14.*,localhost",
@@ -2758,15 +2758,15 @@
     ],
     "indexerStatus": [
       {
-        "disabledTill": "2026-12-21T22:47:27Z",
+        "disabledTill": "2026-12-22T00:26:19Z",
         "indexerId": 9,
-        "initialFailure": "2026-12-21T22:46:27Z",
-        "mostRecentFailure": "2026-12-21T22:46:27Z"
+        "initialFailure": "2026-12-22T00:25:19Z",
+        "mostRecentFailure": "2026-12-22T00:25:19Z"
       }
     ],
     "indexers": [
       {
-        "added": "2026-12-21T22:46:18Z",
+        "added": "2026-12-22T00:25:14Z",
         "appProfileId": 2,
         "capabilities": {
           "bookSearchParams": [
@@ -3403,7 +3403,7 @@
         "tags": []
       },
       {
-        "added": "2026-12-21T22:46:18Z",
+        "added": "2026-12-22T00:25:14Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [
@@ -4329,7 +4329,7 @@
         ]
       },
       {
-        "added": "2026-12-21T22:46:18Z",
+        "added": "2026-12-22T00:25:14Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [
@@ -4725,7 +4725,7 @@
         ]
       },
       {
-        "added": "2026-12-21T22:46:20Z",
+        "added": "2026-12-22T00:25:15Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [],
@@ -4933,7 +4933,7 @@
         "tags": []
       },
       {
-        "added": "2026-12-21T22:46:19Z",
+        "added": "2026-12-22T00:25:15Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [
@@ -5436,7 +5436,7 @@
         "tags": []
       },
       {
-        "added": "2026-12-21T22:46:20Z",
+        "added": "2026-12-22T00:25:15Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [],
@@ -5646,7 +5646,7 @@
         ]
       },
       {
-        "added": "2026-12-21T22:46:20Z",
+        "added": "2026-12-22T00:25:15Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [],
@@ -5856,7 +5856,7 @@
         ]
       },
       {
-        "added": "2026-12-21T22:46:19Z",
+        "added": "2026-12-22T00:25:15Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [],
@@ -6105,7 +6105,7 @@
         "tags": []
       },
       {
-        "added": "2026-12-21T22:46:18Z",
+        "added": "2026-12-22T00:25:14Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [
@@ -6399,6 +6399,11 @@
             {
               "id": 100048,
               "name": "Games Nintendo Switch",
+              "subCategories": []
+            },
+            {
+              "id": 100050,
+              "name": "Games Nintendo Switch 2",
               "subCategories": []
             },
             {
@@ -6829,7 +6834,7 @@
         "tags": []
       },
       {
-        "added": "2026-12-21T22:46:19Z",
+        "added": "2026-12-22T00:25:14Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [],
@@ -7040,7 +7045,7 @@
         ]
       },
       {
-        "added": "2026-12-21T22:46:19Z",
+        "added": "2026-12-22T00:25:14Z",
         "appProfileId": 3,
         "capabilities": {
           "bookSearchParams": [],
@@ -7304,8 +7309,8 @@
     ]
   },
   "backup": {
-    "bytes": 14037,
-    "name": "prowlarr_backup_v3.2.1.5871_2026.12.21_23.46.33.zip",
+    "bytes": 14012,
+    "name": "prowlarr_backup_v3.2.1.5871_2026.12.22_01.25.25.zip",
     "type": "manual"
   },
   "indexerIds": [

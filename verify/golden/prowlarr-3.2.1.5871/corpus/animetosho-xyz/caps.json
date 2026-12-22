@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n    </category>\n    <category id=\"146065\" name=\"Anime\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "animetosho-xyz",
   "file": "v11/animetosho-xyz.yml",
-  "inputs": "69e4513fbf490629e276f36ad234caa75a0ee833",
+  "inputs": "9a3bf95ec7909efa7337d5e870f6a4fc6e7a5ee1",
   "prowlarr": "3.2.1.5871",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

@@ -11,8 +11,8 @@ the table below, measured against Prowlarr 3.2.1.5871 on the pinned definitions
 | L0, search flow runs it | 585 |
 | L1 caps equal Prowlarr's | 585 |
 | L2 requests equal Prowlarr's | 585 |
-| L3 feed items of a generated page equal Prowlarr's | 577 |
-| with a download block: its grab on that page equals Prowlarr's | 64 of 66 |
+| L3 feed items of a generated page equal Prowlarr's | 578 |
+| with a download block: its grab on that page equals Prowlarr's | 63 of 64 |
 
 ## Not at the top level, and why
 
@@ -20,7 +20,6 @@ the table below, measured against Prowlarr 3.2.1.5871 on the pinned definitions
 |---|---|---|---|---|
 | bestcore | L2 | html | cookie | L3 page not generated: no candidate left: row 0: field seeders: a count beyond 2147483647 |
 | coastalcrew | L2 | html | form | L3 page generated, but neither dredgr nor Prowlarr keeps a row of it |
-| goldengate | L2 | html | form | L3 page generated, but neither dredgr nor Prowlarr keeps a row of it |
 | hqmusic | none | - | - | search.inputs.q (line 57): template does not compile: `if` without `else`: Prowlarr leaves it as text; write `{{ else }}{{ end }}` for an empty else (at byte 41) |
 | rainbowtracker | L2 | html | form | L3 page not generated: no candidate left: row 0: field date: DateTime parsing failed for `` |
 | redstartorrent | L2 | html | post | L3 page not generated: no candidate left: row 0: field description: filter `prepend`: the given key '.Result.description' was not present |
@@ -32,7 +31,6 @@ the table below, measured against Prowlarr 3.2.1.5871 on the pinned definitions
 
 | Definition | Level | Grab |
 |---|---|---|
-| goldengate | L2 | not planned: no release on the L3 page links to the site |
 | thecrazyones | L2 | not planned: no release on the L3 page links to the site |
 
 ## Search flow not yet able to run

@@ -1,19 +1,99 @@
 {
-  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,doubanid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,doubanid\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"100405\" name=\"Animations/动画\" />\n    <category id=\"100404\" name=\"Documentary/纪录片\" />\n    <category id=\"100401\" name=\"Movies/电影\" />\n    <category id=\"100402\" name=\"TV Series/电视剧\" />\n  </categories>\n  <tags />\n</caps>",
-  "definition": "alingpt",
-  "file": "v11/alingpt.yml",
-  "inputs": "b57bfe83a3a7e0ad9215775f4b0bbb913bd95dd8",
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,imdbid,tmdbid,year\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,year\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2030\" name=\"Movies/SD\" />\n      <subcat id=\"2040\" name=\"Movies/HD\" />\n      <subcat id=\"2045\" name=\"Movies/UHD\" />\n      <subcat id=\"2050\" name=\"Movies/BluRay\" />\n      <subcat id=\"2070\" name=\"Movies/DVD\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n      <subcat id=\"3030\" name=\"Audio/Audiobook\" />\n    </category>\n    <category id=\"4000\" name=\"PC\">\n      <subcat id=\"4050\" name=\"PC/Games\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5030\" name=\"TV/SD\" />\n      <subcat id=\"5040\" name=\"TV/HD\" />\n      <subcat id=\"5045\" name=\"TV/UHD\" />\n      <subcat id=\"5060\" name=\"TV/Sport\" />\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n  </categories>\n  <tags />\n</caps>",
+  "definition": "yemapt",
+  "file": "v11/yemapt.yml",
+  "inputs": "488911015a12d0b281fce18471acda74f0497a86",
   "prowlarr": "3.2.1.5871",
   "schema": {
     "added": "0001-01-01T00:00:00Z",
     "appProfileId": 0,
     "capabilities": {
-      "bookSearchParams": [],
+      "bookSearchParams": [
+        "q"
+      ],
       "categories": [
+        {
+          "id": 2000,
+          "name": "Movies",
+          "subCategories": [
+            {
+              "id": 2030,
+              "name": "Movies/SD",
+              "subCategories": []
+            },
+            {
+              "id": 2040,
+              "name": "Movies/HD",
+              "subCategories": []
+            },
+            {
+              "id": 2045,
+              "name": "Movies/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 2050,
+              "name": "Movies/BluRay",
+              "subCategories": []
+            },
+            {
+              "id": 2070,
+              "name": "Movies/DVD",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 3000,
+          "name": "Audio",
+          "subCategories": [
+            {
+              "id": 3020,
+              "name": "Audio/Video",
+              "subCategories": []
+            },
+            {
+              "id": 3030,
+              "name": "Audio/Audiobook",
+              "subCategories": []
+            }
+          ]
+        },
+        {
+          "id": 4000,
+          "name": "PC",
+          "subCategories": [
+            {
+              "id": 4050,
+              "name": "PC/Games",
+              "subCategories": []
+            }
+          ]
+        },
         {
           "id": 5000,
           "name": "TV",
           "subCategories": [
+            {
+              "id": 5030,
+              "name": "TV/SD",
+              "subCategories": []
+            },
+            {
+              "id": 5040,
+              "name": "TV/HD",
+              "subCategories": []
+            },
+            {
+              "id": 5045,
+              "name": "TV/UHD",
+              "subCategories": []
+            },
+            {
+              "id": 5060,
+              "name": "TV/Sport",
+              "subCategories": []
+            },
             {
               "id": 5070,
               "name": "TV/Anime",
@@ -27,28 +107,13 @@
           ]
         },
         {
-          "id": 100405,
-          "name": "Animations/动画",
+          "id": 7000,
+          "name": "Books",
           "subCategories": []
         },
         {
-          "id": 100402,
-          "name": "TV Series/电视剧",
-          "subCategories": []
-        },
-        {
-          "id": 2000,
-          "name": "Movies",
-          "subCategories": []
-        },
-        {
-          "id": 100401,
-          "name": "Movies/电影",
-          "subCategories": []
-        },
-        {
-          "id": 100404,
-          "name": "Documentary/纪录片",
+          "id": 8000,
+          "name": "Other",
           "subCategories": []
         }
       ],
@@ -57,9 +122,12 @@
       "movieSearchParams": [
         "q",
         "imdbId",
-        "doubanId"
+        "tmdbId",
+        "year"
       ],
-      "musicSearchParams": [],
+      "musicSearchParams": [
+        "q"
+      ],
       "searchParams": [
         "q",
         "q"
@@ -68,14 +136,14 @@
       "tvSearchParams": [
         "q",
         "season",
-        "ep",
         "imdbId",
-        "doubanId"
+        "tmdbId",
+        "year"
       ]
     },
     "configContract": "CardigannSettings",
-    "definitionName": "alingpt",
-    "description": "alingPT is a CHINESE Private Torrent Tracker for MOVIES / TV",
+    "definitionName": "yemapt",
+    "description": "YemaPT is a CHINESE Private Torrent Tracker for GENERAL",
     "downloadClientId": 0,
     "enable": true,
     "fields": [
@@ -87,7 +155,7 @@
         "order": 0,
         "privacy": "normal",
         "type": "textbox",
-        "value": "alingpt"
+        "value": "yemapt"
       },
       {
         "advanced": false,
@@ -212,129 +280,54 @@
       {
         "advanced": false,
         "isFloat": false,
-        "label": "Cookie",
-        "name": "cookie",
+        "label": "API Key",
+        "name": "apikey",
         "order": 0,
         "privacy": "normal",
-        "type": "textbox"
+        "type": "password"
       },
       {
         "advanced": false,
-        "helpLink": "https://wiki.servarr.com/useful-tools#finding-cookies",
         "isFloat": false,
-        "label": "How to get the Cookie",
-        "name": "info_cookie",
+        "label": "Info API Auth Key",
+        "name": "info_key",
         "order": 1,
         "privacy": "normal",
         "type": "info",
-        "value": "<ol><li>Login to this tracker with your browser</li><li>If present in the login page, ensure you have the <b>Remember me</b> ticked and the <b>Log Me Out if IP Changes</b> unticked when you login</li><li>Navigate to the web site's torrent search page to view the list of available torrents for download</li><li>Open the <b>DevTools</b> panel by pressing <b>F12</b></li><li>Select the <b>Network</b> tab</li><li>Click on the <b>Doc</b> button (Chrome Browser) or <b>HTML</b> button (FireFox)</li><li>Refresh the page by pressing <b>F5</b></li><li>Click on the first row entry</li><li>Select the <b>Headers</b> tab on the Right panel</li><li>Find <b>'cookie:'</b> in the <b>Request Headers</b> section</li><li><b>Select</b> and <b>Copy</b> the whole cookie string <i>(everything after 'cookie: ')</i> and <b>Paste</b> here.</li></ol>"
+        "value": "Create an AuthKey under 个人中心 → 安全设置 → API Auth Key. Enter the entire key in the API Key field above. Do not enter your account password."
       },
       {
         "advanced": false,
         "isFloat": false,
         "label": "Search freeleech only",
-        "name": "freeleech",
+        "name": "searchfreeleechonly",
         "order": 2,
         "privacy": "normal",
         "type": "checkbox",
         "value": false
-      },
-      {
-        "advanced": false,
-        "isFloat": false,
-        "label": "Sort requested from site",
-        "name": "sort",
-        "order": 3,
-        "privacy": "normal",
-        "selectOptions": [
-          {
-            "name": "title",
-            "order": 0,
-            "value": 0
-          },
-          {
-            "name": "created",
-            "order": 0,
-            "value": 1
-          },
-          {
-            "name": "size",
-            "order": 0,
-            "value": 2
-          },
-          {
-            "name": "seeders",
-            "order": 0,
-            "value": 3
-          }
-        ],
-        "type": "select",
-        "value": 1
-      },
-      {
-        "advanced": false,
-        "isFloat": false,
-        "label": "Order requested from site",
-        "name": "type",
-        "order": 4,
-        "privacy": "normal",
-        "selectOptions": [
-          {
-            "name": "asc",
-            "order": 0,
-            "value": 0
-          },
-          {
-            "name": "desc",
-            "order": 0,
-            "value": 1
-          }
-        ],
-        "type": "select",
-        "value": 1
-      },
-      {
-        "advanced": false,
-        "isFloat": false,
-        "label": "Results Per Page",
-        "name": "info_tpp",
-        "order": 5,
-        "privacy": "normal",
-        "type": "info",
-        "value": "For best results, change the <b>Torrents per page:</b> setting to <b>100</b> on your account profile."
-      },
-      {
-        "advanced": false,
-        "isFloat": false,
-        "label": "Account Inactivity",
-        "name": "info_activity",
-        "order": 6,
-        "privacy": "normal",
-        "type": "info",
-        "value": "Account retention rules:<ol><li>Veteran User and above will be retained forever</li><li>Accounts parked will not be deleted</li><li>Users with a parked account will be deleted if they do not log in for 400 consecutive days</li><li>Users with a non-parked account will be deleted if they do not log in for 200 consecutive days</li><li>Users who have no traffic (i.e. upload/download data are both 0) will be deleted if they do not log in for 60 consecutive days.</li></ol>"
       }
     ],
     "implementation": "Cardigann",
     "implementationName": "Cardigann",
     "indexerUrls": [
-      "http://127.10.217.220:18100/"
+      "http://127.10.142.233:18100/"
     ],
-    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#alingpt",
+    "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#yemapt",
     "language": "zh-CN",
     "legacyUrls": [],
-    "name": "alingPT",
+    "name": "YemaPT",
     "presets": [],
     "priority": 25,
     "privacy": "private",
     "protocol": "torrent",
     "redirect": false,
-    "sortName": "alingpt",
+    "sortName": "yemapt",
     "supportsPagination": false,
     "supportsRedirect": false,
     "supportsRss": true,
     "supportsSearch": true,
     "tags": []
   },
-  "sha1": "6eb6d114989fef35c3156a3909db2f2e743d10f5",
+  "sha1": "d6c1de3c268d3e1d9ae58aa558a2fb2a0c40864a",
   "status": 200
 }

@@ -1060,6 +1060,23 @@ impl Builder<'_> {
 }
 
 impl Builder<'_> {
+    /// The deepest proper prefix of a case key that ends in a position (`td:nth-child(4)` of
+    /// `td:nth-child(4) > span`) held by an element of every row: that element and the prefix's
+    /// length. The rest of the key goes into it; a second element at the position would move it.
+    fn placed_prefix(&self, comps: &[(Combinator, Compound)]) -> Option<(usize, usize)> {
+        let parsed = Parsed::of(&self.m, self.rows_sel);
+        (1..comps.len()).rev().find_map(|k| {
+            if !comps[k - 1].1.parts.iter().any(|p| matches!(p, Part::Nth { .. }))
+                || !matches!(comps[k].0, Combinator::Descendant | Combinator::Child)
+            {
+                return None;
+            }
+            let n = parsed.find(&Selector::new(&css_of(&comps[..k])).ok()?)?;
+            let node = &self.m.nodes[n];
+            (node.pinned && !node.filler && node.only.is_none() && !self.reads_text(n)).then_some((n, k))
+        })
+    }
+
     /// After an optional field's elements were made: when the new element took the position of
     /// one an earlier optional field reads (hdhome's `td:nth-child(4) > span[title]` and
     /// `td:nth-child(4):not(:has(span))`), the two are alternatives, as a site writes one form
@@ -1611,7 +1628,8 @@ fn page_of(
             }
             b.made.clear();
             b.m.conditional = true;
-            b.make_chain(node, &shape[0].compounds);
+            let (from, rest) = b.placed_prefix(own).map_or((node, &own[..]), |(cell, k)| (cell, &own[k..]));
+            b.make_chain(from, rest);
             b.m.conditional = false;
             for &x in &b.made.clone() {
                 b.m.nodes[x].only = Some(rows.clone());

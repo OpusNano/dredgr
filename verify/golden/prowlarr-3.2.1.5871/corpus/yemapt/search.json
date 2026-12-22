@@ -1,6 +1,6 @@
 {
-  "answers": "37649b37ca99bacf2da4085215ff2594c866915e",
-  "answers_l3": "5c165b2b633d9edb55b4da9b9cee0fa19ad9c314",
+  "answers": "0fa49cbba15827a5eea3a0ba8e9281beaacadb6c",
+  "answers_l3": "f5cc5dea2082344f1a98c1acccf2e829cc3529c8",
   "cases": [
     {
       "case": "rss",
@@ -43,7 +43,7 @@
             ]
           ],
           "status": 302,
-          "uri": "/api/torznab?apikey=dredgr&t=search&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=search&extended=1&limit=100"
         },
         {
           "body": "",
@@ -58,7 +58,7 @@
             ],
             [
               "referer",
-              "http://127.10.88.80:18100/"
+              "http://127.10.142.233:18100/"
             ],
             [
               "accept-encoding",
@@ -78,7 +78,7 @@
             ]
           ],
           "status": 200,
-          "uri": "/api/torznab?t=search&apikey=dredgr&limit=1"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=caps"
         },
         {
           "body": "",
@@ -102,7 +102,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=search&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=search&extended=1&limit=100"
         }
       ]
     },
@@ -144,7 +144,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=search&q=hello+world&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=search&q=hello+world&extended=1&limit=100"
         }
       ]
     },
@@ -186,7 +186,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=search&q=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=search&q=Hello%2C+World!+(2024)+-+%C3%9Cn%C3%AFcode+%26+more%27s&extended=1&limit=100"
         }
       ]
     },
@@ -236,7 +236,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=search&q=x&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=search&q=x&extended=1&limit=100"
         }
       ]
     },
@@ -282,7 +282,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=search&q=x&cat=2030&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=search&q=x&cat=2030&extended=1&limit=100"
         }
       ]
     },
@@ -328,7 +328,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=search&q=x&cat=2000%2C2030%2C2040%2C2045&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=search&q=x&cat=2000%2C2030%2C2040%2C2045%2C2050%2C2070&extended=1&limit=100"
         }
       ]
     },
@@ -374,53 +374,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=search&q=x&cat=2040&limit=100"
-        }
-      ]
-    },
-    {
-      "case": "cat-custom",
-      "error": null,
-      "items": 0,
-      "params": [
-        [
-          "t",
-          "search"
-        ],
-        [
-          "q",
-          "x"
-        ],
-        [
-          "cat",
-          "102000"
-        ]
-      ],
-      "status": 200,
-      "upstream": [
-        {
-          "body": "",
-          "headers": [
-            [
-              "user-agent",
-              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
-            ],
-            [
-              "connection",
-              "close"
-            ],
-            [
-              "cookie",
-              "dredgrsess=s3ss10n"
-            ],
-            [
-              "accept-encoding",
-              "gzip, br"
-            ]
-          ],
-          "method": "GET",
-          "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=search&q=x&cat=2000&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=search&q=x&cat=2040&extended=1&limit=100"
         }
       ]
     },
@@ -439,7 +393,7 @@
         ],
         [
           "cat",
-          "4000,2000"
+          "8000,2000"
         ]
       ],
       "status": 200,
@@ -466,7 +420,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=search&q=x&cat=2000%2C2030%2C2040%2C2045%2C4050%2C4000&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=search&q=x&cat=2000%2C2030%2C2040%2C2045%2C2050%2C2070%2C8000&extended=1&limit=100"
         }
       ]
     },
@@ -485,7 +439,7 @@
         ],
         [
           "cat",
-          "8000"
+          "6000"
         ]
       ],
       "status": 200,
@@ -570,7 +524,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=tvsearch&q=The+Show+S01E02&season=1&ep=2&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=tvsearch&q=The+Show&season=1&ep=2&extended=1&limit=100"
         }
       ]
     },
@@ -616,7 +570,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=tvsearch&q=The+Show+S03&season=3&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=tvsearch&q=The+Show&season=3&extended=1&limit=100"
         }
       ]
     },
@@ -666,7 +620,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=tvsearch&q=Daily+Show+2024.01.15&season=2024&ep=01%2F15&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=tvsearch&q=Daily+Show&season=2024&ep=01%2F15&extended=1&limit=100"
         }
       ]
     },
@@ -729,7 +683,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=search&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=tvsearch&extended=1&limit=100"
         }
       ]
     },
@@ -781,7 +735,32 @@
         ]
       ],
       "status": 200,
-      "upstream": []
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=movie&imdbid=tt0133093&tmdbid=603&year=1999&extended=1&limit=100"
+        }
+      ]
     },
     {
       "case": "movie-keyword",
@@ -821,7 +800,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=movie&q=The+Matrix&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=movie&q=The+Matrix&extended=1&limit=100"
         }
       ]
     },
@@ -844,7 +823,32 @@
         ]
       ],
       "status": 200,
-      "upstream": []
+      "upstream": [
+        {
+          "body": "",
+          "headers": [
+            [
+              "user-agent",
+              "Prowlarr/3.2.1.5871 (ubuntu 26.04)"
+            ],
+            [
+              "connection",
+              "close"
+            ],
+            [
+              "cookie",
+              "dredgrsess=s3ss10n"
+            ],
+            [
+              "accept-encoding",
+              "gzip, br"
+            ]
+          ],
+          "method": "GET",
+          "status": 200,
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=movie&q=x&year=1999&extended=1&limit=100"
+        }
+      ]
     },
     {
       "case": "movie-genre",
@@ -930,7 +934,7 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=music&q=x&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=music&q=x&extended=1&limit=100"
         }
       ]
     },
@@ -997,24 +1001,24 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=book&q=x&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=book&q=x&extended=1&limit=100"
         }
       ]
     },
     {
-      "asked": 1797895689,
+      "asked": 1797899331,
       "case": "l3-rss",
       "error": null,
-      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description />\n      <guid>http://127.10.88.80:18100/api/download.php?id=1001</guid>\n      <prowlarrindexer id=\"289\" type=\"private\">corpus memphis</prowlarrindexer>\n      <comments>http://127.10.88.80:18100/api/media=tmdb182</comments>\n      <pubDate>Wed, 15 Jul 2026 22:30:05 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/289/download?apikey={APIKEY}&amp;link=eWs2VElTTXBsNkROWXdHV1ZZOGlwTk1vVEp4eFBLVFpOVzZvMEwybkl4UkxkVnBKNE5CQW5HUkU3SWFTS2kxZGhVb3YxUlJ1bjhWalhFaCt2NU9JOFdvMEljQTJMaE9jTnRYMFVCQmNVNG89&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>2000</category>\n      <category>102000</category>\n      <enclosure url=\"http://127.0.0.1:9696/289/download?apikey={APIKEY}&amp;link=eWs2VElTTXBsNkROWXdHV1ZZOGlwTk1vVEp4eFBLVFpOVzZvMEwybkl4UkxkVnBKNE5CQW5HUkU3SWFTS2kxZGhVb3YxUlJ1bjhWalhFaCt2NU9JOFdvMEljQTJMaE9jTnRYMFVCQmNVNG89&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"category\" value=\"102000\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"tmdbid\" value=\"82\" />\n      <torznab:attr name=\"seeders\" value=\"9999\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"10004\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"259200\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description />\n      <guid>http://127.10.88.80:18100/download.php?id=1002</guid>\n      <prowlarrindexer id=\"289\" type=\"private\">corpus memphis</prowlarrindexer>\n      <comments>http://127.10.88.80:18100/api/media=tmdb1121361</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:09 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/289/download?apikey={APIKEY}&amp;link=K2t4eExOL09wcVJXVC82Q3JPTFFFNmhRZlIyT0pLaCs1Z3dzV0s3SjJMeVFrSnd1Zk1ucnpPZUR3ZUk5WkxGMnhHd3VWNEpRYjBFck9WMFY0VzkyNmc9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>2030</category>\n      <category>102030</category>\n      <enclosure url=\"http://127.0.0.1:9696/289/download?apikey={APIKEY}&amp;link=K2t4eExOL09wcVJXVC82Q3JPTFFFNmhRZlIyT0pLaCs1Z3dzV0s3SjJMeVFrSnd1Zk1ucnpPZUR3ZUk5WkxGMnhHd3VWNEpRYjBFck9WMFY0VzkyNmc9PQ&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2030\" />\n      <torznab:attr name=\"category\" value=\"102030\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"tmdbid\" value=\"121361\" />\n      <torznab:attr name=\"seeders\" value=\"5\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"17\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"259200\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description />\n      <guid>http://127.10.88.80:18100/download.php?id=1003</guid>\n      <prowlarrindexer id=\"289\" type=\"private\">corpus memphis</prowlarrindexer>\n      <comments>http://127.10.88.80:18100/api/media=tmdb1603</comments>\n      <pubDate>Tue, 10 Nov 2026 23:59:59 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/289/download?apikey={APIKEY}&amp;link=Si9nWVUvamxpME45UCtneG1mZ2h3VitrR0QwUlpXZ0RFM0FzNU1LeHhVVEpuSkx6eWVJYlp0ZWZZWFdUQ2xYL2xOYjdlWlU3WUQvdW4ySk5MdXN1UFE9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>2040</category>\n      <category>102040</category>\n      <enclosure url=\"http://127.0.0.1:9696/289/download?apikey={APIKEY}&amp;link=Si9nWVUvamxpME45UCtneG1mZ2h3VitrR0QwUlpXZ0RFM0FzNU1LeHhVVEpuSkx6eWVJYlp0ZWZZWFdUQ2xYL2xOYjdlWlU3WUQvdW4ySk5MdXN1UFE9PQ&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2040\" />\n      <torznab:attr name=\"category\" value=\"102040\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"tmdbid\" value=\"603\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"grabs\" value=\"345\" />\n      <torznab:attr name=\"peers\" value=\"12\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"259200\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description />\n      <guid>http://127.10.88.80:18100/download.php?id=1004</guid>\n      <prowlarrindexer id=\"289\" type=\"private\">corpus memphis</prowlarrindexer>\n      <comments>http://127.10.88.80:18100/api/media=tmdb11399</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/289/download?apikey={APIKEY}&amp;link=K2hRNDBNWkp3UGJOWFNiTHd3bTB6ZTRWWEpUUlpnWmtVWURKd1B4NUdydTQwVTZ5V0Y4VVBRS2RaY1cvQzFMSlZWZmRiSEhsUzZJdnJybFZ1czdGTEE9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>2045</category>\n      <category>102045</category>\n      <enclosure url=\"http://127.0.0.1:9696/289/download?apikey={APIKEY}&amp;link=K2hRNDBNWkp3UGJOWFNiTHd3bTB6ZTRWWEpUUlpnWmtVWURKd1B4NUdydTQwVTZ5V0Y4VVBRS2RaY1cvQzFMSlZWZmRiSEhsUzZJdnJybFZ1czdGTEE9PQ&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2045\" />\n      <torznab:attr name=\"category\" value=\"102045\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"tmdbid\" value=\"1399\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"3\" />\n      <torznab:attr name=\"peers\" value=\"345\" />\n      <torznab:attr name=\"minimumratio\" value=\"1\" />\n      <torznab:attr name=\"minimumseedtime\" value=\"259200\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n  </channel>\n</rss>",
+      "feed": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title>\n      <description>A generated description, row 0</description>\n      <guid>http://127.10.142.233:18100/openApi/torznab/download.php?id=1001</guid>\n      <prowlarrindexer id=\"570\" type=\"private\">corpus yemapt</prowlarrindexer>\n      <comments>http://127.10.142.233:18100/openApi/torznab/details.php?id=1001</comments>\n      <pubDate>Wed, 15 Jul 2026 22:30:05 +0200</pubDate>\n      <size>1288490189</size>\n      <link>http://127.0.0.1:9696/570/download?apikey={APIKEY}&amp;link=TE9TakN1MjV5aWFyZUtvc0JaZ01wNjFUQlFtOUFHdlRSOE85QzNYbEN3OXR3eSt3c3ZoWDFrbDRHMll2alhPNGtBUHAxNFZod1VyUjNKVytRY1lnOHRTTEtGekdYT29TOUJEeFloeWhrc2loRDFZQ0NqTU5zeUVzWThJR1g3M2E&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</link>\n      <category>2000</category>\n      <enclosure url=\"http://127.0.0.1:9696/570/download?apikey={APIKEY}&amp;link=TE9TakN1MjV5aWFyZUtvc0JaZ01wNjFUQlFtOUFHdlRSOE85QzNYbEN3OXR3eSt3c3ZoWDFrbDRHMll2alhPNGtBUHAxNFZod1VyUjNKVytRY1lnOHRTTEtGekdYT29TOUJEeFloeWhrc2loRDFZQ0NqTU5zeUVzWThJR1g3M2E&amp;file=The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP\" length=\"1288490189\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2000\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"0133093\" />\n      <torznab:attr name=\"tmdbid\" value=\"603\" />\n      <torznab:attr name=\"seeders\" value=\"9999\" />\n      <torznab:attr name=\"files\" value=\"0\" />\n      <torznab:attr name=\"grabs\" value=\"12\" />\n      <torznab:attr name=\"peers\" value=\"10004\" />\n      <torznab:attr name=\"year\" value=\"1999\" />\n      <torznab:attr name=\"infohash\" value=\"9e3779b99e3779b99e3779b99e3779b99e3779b9\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"1\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"1\" />\n    </item>\n    <item>\n      <title>A Movie (1999) 2160p UHD BluRay x265 HDR</title>\n      <description>A generated description, row 1</description>\n      <guid>http://127.10.142.233:18100/download.php?id=1002</guid>\n      <prowlarrindexer id=\"570\" type=\"private\">corpus yemapt</prowlarrindexer>\n      <comments>http://127.10.142.233:18100/details.php?id=1002</comments>\n      <pubDate>Sat, 03 Jan 2026 08:05:09 +0100</pubDate>\n      <size>734003200</size>\n      <link>http://127.0.0.1:9696/570/download?apikey={APIKEY}&amp;link=ZElXWVhNaGhEOFBIMjhrY2JaN254NUNDR0lVZ2pQaVk4OHk3V1B2aXc3UWhPZDhKL3luQnVWbG5DMmpIMW9ZSHhPeGtxVUx6MTNtY2h3eE1hRVY5UXNlU1pFejRuaFRKMWdwdGwrd1grZVk9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR</link>\n      <category>2030</category>\n      <enclosure url=\"http://127.0.0.1:9696/570/download?apikey={APIKEY}&amp;link=ZElXWVhNaGhEOFBIMjhrY2JaN254NUNDR0lVZ2pQaVk4OHk3V1B2aXc3UWhPZDhKL3luQnVWbG5DMmpIMW9ZSHhPeGtxVUx6MTNtY2h3eE1hRVY5UXNlU1pFejRuaFRKMWdwdGwrd1grZVk9&amp;file=A+Movie+(1999)+2160p+UHD+BluRay+x265+HDR\" length=\"734003200\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2030\" />\n      <torznab:attr name=\"tag\" value=\"halfleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"0944947\" />\n      <torznab:attr name=\"tmdbid\" value=\"1399\" />\n      <torznab:attr name=\"seeders\" value=\"5\" />\n      <torznab:attr name=\"files\" value=\"345\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"17\" />\n      <torznab:attr name=\"year\" value=\"2006\" />\n      <torznab:attr name=\"infohash\" value=\"3c6ef3723c6ef3723c6ef3723c6ef3723c6ef372\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0.5\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"0.5\" />\n    </item>\n    <item>\n      <title>Artist Name - Album Title (2024) [FLAC 24-96]</title>\n      <description>A generated description, row 2</description>\n      <guid>http://127.10.142.233:18100/download.php?id=1003</guid>\n      <prowlarrindexer id=\"570\" type=\"private\">corpus yemapt</prowlarrindexer>\n      <comments>http://127.10.142.233:18100/details.php?id=1003</comments>\n      <pubDate>Tue, 10 Nov 2026 23:59:59 +0100</pubDate>\n      <size>52428800000</size>\n      <link>http://127.0.0.1:9696/570/download?apikey={APIKEY}&amp;link=bjBUaVU2TDR3WlhNZVZSNGp5TG5hbWpCMVZ3cTdBVEs3YkNmY0xYR3V5L0RYNUZVcThSanp4S3hJblNkN3ZveXNJZ1krdWVwQmNFbFlYU3BTKzA1N0NFSWN1TjB0T0x2aUlPM05tbGZ5M1k9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D</link>\n      <category>2040</category>\n      <enclosure url=\"http://127.0.0.1:9696/570/download?apikey={APIKEY}&amp;link=bjBUaVU2TDR3WlhNZVZSNGp5TG5hbWpCMVZ3cTdBVEs3YkNmY0xYR3V5L0RYNUZVcThSanp4S3hJblNkN3ZveXNJZ1krdWVwQmNFbFlYU3BTKzA1N0NFSWN1TjB0T0x2aUlPM05tbGZ5M1k9&amp;file=Artist+Name+-+Album+Title+(2024)+%5BFLAC+24-96%5D\" length=\"52428800000\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2040\" />\n      <torznab:attr name=\"tag\" value=\"freeleech\" />\n      <torznab:attr name=\"tag\" value=\"neutralleech\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"10872600\" />\n      <torznab:attr name=\"tmdbid\" value=\"82\" />\n      <torznab:attr name=\"seeders\" value=\"12\" />\n      <torznab:attr name=\"files\" value=\"3\" />\n      <torznab:attr name=\"grabs\" value=\"345\" />\n      <torznab:attr name=\"peers\" value=\"12\" />\n      <torznab:attr name=\"year\" value=\"2013\" />\n      <torznab:attr name=\"infohash\" value=\"daa66d2bdaa66d2bdaa66d2bdaa66d2bdaa66d2b\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"0\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"0\" />\n    </item>\n    <item>\n      <title>Ünïcode &amp; Co's Show S03 Complete 720p</title>\n      <description>A generated description, row 3</description>\n      <guid>http://127.10.142.233:18100/download.php?id=1004</guid>\n      <prowlarrindexer id=\"570\" type=\"private\">corpus yemapt</prowlarrindexer>\n      <comments>http://127.10.142.233:18100/details.php?id=1004</comments>\n      <pubDate>Sun, 29 Mar 2026 01:30:00 +0100</pubDate>\n      <size>1048576</size>\n      <link>http://127.0.0.1:9696/570/download?apikey={APIKEY}&amp;link=QVVYTldKUDZXamhLRFBrNTR3VzBmaGU3eTlVRlpydDMwblN4L3lkM3IwMFRoZGcrazZ3WCs5YW1kdXdlRXNjNEQ2UnA1aDc1K2t5cVBwcFdxTytvRDdCeXFJSkZwWHN5NUlkZ2l5cVpBR0U9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p</link>\n      <category>2045</category>\n      <enclosure url=\"http://127.0.0.1:9696/570/download?apikey={APIKEY}&amp;link=QVVYTldKUDZXamhLRFBrNTR3VzBmaGU3eTlVRlpydDMwblN4L3lkM3IwMFRoZGcrazZ3WCs5YW1kdXdlRXNjNEQ2UnA1aDc1K2t5cVBwcFdxTytvRDdCeXFJSkZwWHN5NUlkZ2l5cVpBR0U9&amp;file=%C3%9Cn%C3%AFcode+%26+Co%27s+Show+S03+Complete+720p\" length=\"1048576\" type=\"application/x-bittorrent\" />\n      <torznab:attr name=\"category\" value=\"2045\" />\n      <torznab:attr name=\"tag\" value=\"doubleupload\" />\n      <torznab:attr name=\"genre\" value=\"\" />\n      <torznab:attr name=\"imdb\" value=\"0111161\" />\n      <torznab:attr name=\"tmdbid\" value=\"121361\" />\n      <torznab:attr name=\"seeders\" value=\"0\" />\n      <torznab:attr name=\"files\" value=\"1\" />\n      <torznab:attr name=\"grabs\" value=\"0\" />\n      <torznab:attr name=\"peers\" value=\"0\" />\n      <torznab:attr name=\"downloadvolumefactor\" value=\"2\" />\n      <torznab:attr name=\"uploadvolumefactor\" value=\"2\" />\n    </item>\n  </channel>\n</rss>",
       "generated": {
         "pages_tried": 1,
         "rows_on_page": 4,
         "rows_read_by_dredgr": 4
       },
       "items": 4,
-      "now": 1797895693,
+      "now": 1797899334,
       "page": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\"><channel><title>Torrents</title><item><torznab:attr name=\"category\" value=\"2000\"></torznab:attr><title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title><comments>media=tmdb182</comments><enclosure url=\"download.php?id=1001\"></enclosure><pubdate>Wed, 15 Jul 2026 22:30:05</pubdate><torznab:attr name=\"size\" value=\"1288490189\"></torznab:attr><torznab:attr name=\"seeders\" value=\"9999\"></torznab:attr><torznab:attr name=\"peers\" value=\"5\"></torznab:attr><torznab:attr name=\"grabs\" value=\"12\"></torznab:attr></item>\n<item><torznab:attr name=\"category\" value=\"2030\"></torznab:attr><title>A Movie (1999) 2160p UHD BluRay x265 HDR</title><comments>media=tmdb1121361</comments><enclosure url=\"http://127.10.88.80:18100/download.php?id=1002\"></enclosure><pubdate>Sat, 03 Jan 2026 08:05:09</pubdate><torznab:attr name=\"size\" value=\"734003200\"></torznab:attr><torznab:attr name=\"seeders\" value=\"5\"></torznab:attr><torznab:attr name=\"peers\" value=\"12\"></torznab:attr><torznab:attr name=\"grabs\" value=\"0\"></torznab:attr></item>\n<item><torznab:attr name=\"category\" value=\"2040\"></torznab:attr><title>Artist Name - Album Title (2024) [FLAC 24-96]</title><comments>media=tmdb1603</comments><enclosure url=\"http://127.10.88.80:18100/download.php?id=1003\"></enclosure><pubdate>Tue, 10 Nov 2026 23:59:59</pubdate><torznab:attr name=\"size\" value=\"52428800000\"></torznab:attr><torznab:attr name=\"seeders\" value=\"12\"></torznab:attr><torznab:attr name=\"peers\" value=\"0\"></torznab:attr><torznab:attr name=\"grabs\" value=\"345\"></torznab:attr></item>\n<item><torznab:attr name=\"category\" value=\"2045\"></torznab:attr><title>Ünïcode &amp; Co's Show S03 Complete 720p</title><comments>media=tmdb11399</comments><enclosure url=\"http://127.10.88.80:18100/download.php?id=1004\"></enclosure><pubdate>Sun, 29 Mar 2026 01:30:00</pubdate><torznab:attr name=\"size\" value=\"1048576\"></torznab:attr><torznab:attr name=\"seeders\" value=\"0\"></torznab:attr><torznab:attr name=\"peers\" value=\"345\"></torznab:attr><torznab:attr name=\"grabs\" value=\"3\"></torznab:attr></item>\n</channel></rss>\n",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\"><channel><title>Torrents</title><item><category>2000</category><category>2000</category><category>2000</category><category>2000</category><title>The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GRP</title><description>A generated description, row 0</description><comments>details.php?id=1001</comments><enclosure url=\"download.php?id=1001\"></enclosure><pubdate>Wed, 15 Jul 2026 22:30:05</pubdate><size>1288490189</size><torznab:attr name=\"infohash\" value=\"9e3779b99e3779b99e3779b99e3779b99e3779b9\"></torznab:attr><torznab:attr name=\"imdbid\" value=\"tt0133093\"></torznab:attr><torznab:attr name=\"tmdbid\" value=\"603\"></torznab:attr><torznab:attr name=\"year\" value=\"1999\"></torznab:attr><torznab:attr name=\"seeders\" value=\"9999\"></torznab:attr><torznab:attr name=\"leechers\" value=\"5\"></torznab:attr><torznab:attr name=\"grabs\" value=\"12\"></torznab:attr><torznab:attr name=\"files\" value=\"0\"></torznab:attr><torznab:attr name=\"downloadvolumefactor\" value=\"1\"></torznab:attr><torznab:attr name=\"uploadvolumefactor\" value=\"1\"></torznab:attr></item>\n<item><category>2030</category><category>2030</category><category>2030</category><category>2030</category><title>A Movie (1999) 2160p UHD BluRay x265 HDR</title><description>A generated description, row 1</description><comments>http://127.10.142.233:18100/details.php?id=1002</comments><enclosure url=\"http://127.10.142.233:18100/download.php?id=1002\"></enclosure><pubdate>Sat, 03 Jan 2026 08:05:09</pubdate><size>734003200</size><torznab:attr name=\"infohash\" value=\"3c6ef3723c6ef3723c6ef3723c6ef3723c6ef372\"></torznab:attr><torznab:attr name=\"imdbid\" value=\"tt0944947\"></torznab:attr><torznab:attr name=\"tmdbid\" value=\"1399\"></torznab:attr><torznab:attr name=\"year\" value=\"2006\"></torznab:attr><torznab:attr name=\"seeders\" value=\"5\"></torznab:attr><torznab:attr name=\"leechers\" value=\"12\"></torznab:attr><torznab:attr name=\"grabs\" value=\"0\"></torznab:attr><torznab:attr name=\"files\" value=\"345\"></torznab:attr><torznab:attr name=\"downloadvolumefactor\" value=\"0.5\"></torznab:attr><torznab:attr name=\"uploadvolumefactor\" value=\"0.5\"></torznab:attr></item>\n<item><category>2040</category><category>2040</category><category>2040</category><category>2040</category><title>Artist Name - Album Title (2024) [FLAC 24-96]</title><description>A generated description, row 2</description><comments>http://127.10.142.233:18100/details.php?id=1003</comments><enclosure url=\"http://127.10.142.233:18100/download.php?id=1003\"></enclosure><pubdate>Tue, 10 Nov 2026 23:59:59</pubdate><size>52428800000</size><torznab:attr name=\"infohash\" value=\"daa66d2bdaa66d2bdaa66d2bdaa66d2bdaa66d2b\"></torznab:attr><torznab:attr name=\"imdbid\" value=\"tt10872600\"></torznab:attr><torznab:attr name=\"tmdbid\" value=\"82\"></torznab:attr><torznab:attr name=\"year\" value=\"2013\"></torznab:attr><torznab:attr name=\"seeders\" value=\"12\"></torznab:attr><torznab:attr name=\"leechers\" value=\"0\"></torznab:attr><torznab:attr name=\"grabs\" value=\"345\"></torznab:attr><torznab:attr name=\"files\" value=\"3\"></torznab:attr><torznab:attr name=\"downloadvolumefactor\" value=\"0\"></torznab:attr><torznab:attr name=\"uploadvolumefactor\" value=\"0\"></torznab:attr></item>\n<item><category>2045</category><title>Ünïcode &amp; Co's Show S03 Complete 720p</title><description>A generated description, row 3</description><comments>http://127.10.142.233:18100/details.php?id=1004</comments><enclosure url=\"http://127.10.142.233:18100/download.php?id=1004\"></enclosure><pubdate>Sun, 29 Mar 2026 01:30:00</pubdate><size>1048576</size><torznab:attr name=\"imdbid\" value=\"tt0111161\"></torznab:attr><torznab:attr name=\"tmdbid\" value=\"121361\"></torznab:attr><torznab:attr name=\"downloadvolumefactor\" value=\"2\"></torznab:attr><torznab:attr name=\"uploadvolumefactor\" value=\"2\"></torznab:attr></item>\n</channel></rss>\n",
         "content_type": "application/rss+xml; charset=utf-8"
       },
       "params": [
@@ -1047,21 +1051,21 @@
           ],
           "method": "GET",
           "status": 200,
-          "uri": "/api/torznab?apikey=dredgr&t=search&limit=100"
+          "uri": "/openApi/torznab/api?apikey=dredgr&t=search&extended=1&limit=100"
         }
       ]
     }
   ],
-  "cases_planned": 26,
-  "definition": "memphis",
-  "file": "v11/memphis.yml",
+  "cases_planned": 25,
+  "definition": "yemapt",
+  "file": "v11/yemapt.yml",
   "indexer": {
-    "id": 289,
-    "name": "corpus memphis"
+    "id": 570,
+    "name": "corpus yemapt"
   },
-  "inputs": "4fb2506aca908da0c31729056406aa604262db13",
-  "inputs_l3": "657f7dc3c2177b3fc1fdc70c0e174cf432a72a9a",
-  "now": 1797894811,
+  "inputs": "0261c78fbf12528939fae1a519c01383d523e2a3",
+  "inputs_l3": "93c7036bb05fd791eb25ae34ef368ef614e64e51",
+  "now": 1797898481,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=utf-8"
@@ -1069,11 +1073,11 @@
   "prowlarr": "3.2.1.5871",
   "settings": [
     [
-      "passkey",
+      "apikey",
       "dredgr"
     ]
   ],
-  "sha1": "b5217ef15e0d20b0892cf0aaecc5cd26aa44db25",
-  "url": "http://127.10.88.80:18100/",
+  "sha1": "d6c1de3c268d3e1d9ae58aa558a2fb2a0c40864a",
+  "url": "http://127.10.142.233:18100/",
   "zone": "the rig's local zone, Central European time"
 }

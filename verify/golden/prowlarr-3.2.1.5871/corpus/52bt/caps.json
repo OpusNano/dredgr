@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"141945\" name=\"Apps\" />\n    <category id=\"101957\" name=\"Archives\" />\n    <category id=\"131848\" name=\"Documents\" />\n    <category id=\"159401\" name=\"Images\" />\n    <category id=\"104627\" name=\"Music\" />\n    <category id=\"127246\" name=\"Other\" />\n    <category id=\"106076\" name=\"Video\" />\n    <category id=\"106076\" name=\"Video\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "52bt",
   "file": "v11/52bt.yml",
-  "inputs": "33e61e64882c55339917465024c95abfdd2dd78d",
+  "inputs": "4cdf08a034db33581cee4fc231af3f91a995bb5a",
   "prowlarr": "3.2.1.5871",
   "schema": {
     "added": "0001-01-01T00:00:00Z",
@@ -338,16 +338,6 @@
     "language": "en-US",
     "legacyUrls": [
       "https://www.52btbt.icu/",
-      "https://efn74pwm.529075.xyz/",
-      "https://l5vuntoi.529076.xyz/",
-      "https://jsrtlgzx.529075.xyz/",
-      "https://4iua2ymm.529076.xyz/",
-      "https://6yxm6rs4.529075.xyz/",
-      "https://acjpmc4q.529076.xyz/",
-      "https://b66htcsm.529075.xyz/",
-      "https://2qvpkvjj.529076.xyz/",
-      "https://kniqgmy2.529075.xyz/",
-      "https://h38jny4v.529076.xyz/",
       "https://0i8durjc.529075.xyz/",
       "https://ytow713o.529076.xyz/",
       "https://wk98up47.529075.xyz/",
@@ -357,7 +347,17 @@
       "https://ytxwhdnw.529075.xyz/",
       "https://u5m2egbz.529076.xyz/",
       "https://m31770xb.529075.xyz/",
-      "https://mpm8gwt5.529076.xyz/"
+      "https://mpm8gwt5.529076.xyz/",
+      "https://4hedkwid.529075.xyz/",
+      "https://f108jg09.529076.xyz/",
+      "https://g6dvq6ii.529075.xyz/",
+      "https://rxc3rcm0.529076.xyz/",
+      "https://is290ll2.529075.xyz/",
+      "https://xrzocy76.529076.xyz/",
+      "https://8vney4ul.529075.xyz/",
+      "https://9e2bmuve.529076.xyz/",
+      "https://1czr17js.529075.xyz/",
+      "https://5dnq5vkq.529076.xyz/"
     ],
     "name": "52BT",
     "presets": [],
@@ -372,6 +372,6 @@
     "supportsSearch": true,
     "tags": []
   },
-  "sha1": "351f4b3540f1f6c488112408b676caeab9004cd7",
+  "sha1": "74d7436708e7c5870245cd83e81a98f8077a8e54",
   "status": 200
 }

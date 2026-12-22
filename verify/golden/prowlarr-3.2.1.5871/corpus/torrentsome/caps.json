@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\">\n      <subcat id=\"2010\" name=\"Movies/Foreign\" />\n    </category>\n    <category id=\"3000\" name=\"Audio\">\n      <subcat id=\"3020\" name=\"Audio/Video\" />\n    </category>\n    <category id=\"5000\" name=\"TV\">\n      <subcat id=\"5070\" name=\"TV/Anime\" />\n      <subcat id=\"5080\" name=\"TV/Documentary\" />\n    </category>\n    <category id=\"7000\" name=\"Books\">\n      <subcat id=\"7030\" name=\"Books/Comics\" />\n    </category>\n    <category id=\"119531\" name=\"넷플릭스 시리즈 (Netflix TV)\" />\n    <category id=\"101954\" name=\"넷플릭스 영화 (Netflix Movies)\" />\n    <category id=\"147681\" name=\"다큐·교양 (Documentary)\" />\n    <category id=\"143830\" name=\"만화 (Manga)\" />\n    <category id=\"142931\" name=\"애니메이션 (Anime)\" />\n    <category id=\"162437\" name=\"예능·오락 (Entertainment)\" />\n    <category id=\"146184\" name=\"유아·어린이 (Children)\" />\n    <category id=\"129006\" name=\"음악 (Music)\" />\n    <category id=\"161982\" name=\"한국드라마 (Korean TV)\" />\n    <category id=\"147559\" name=\"한국영화 (Korean Movies)\" />\n    <category id=\"104099\" name=\"해외드라마 (Foreign TV)\" />\n    <category id=\"125905\" name=\"해외영화 (Foreign Movies)\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "torrentsome",
   "file": "v11/torrentsome.yml",
-  "inputs": "97187c5817bf0e9733ccd9f93f459836e965821c",
+  "inputs": "b750fc26caead8d6f077015f667c21ba40804b47",
   "prowlarr": "3.2.1.5871",
   "schema": {
     "added": "0001-01-01T00:00:00Z",
@@ -297,8 +297,6 @@
     "infoLink": "https://wiki.servarr.com/prowlarr/supported-indexers#torrentsome",
     "language": "ko-KR",
     "legacyUrls": [
-      "https://torrentsome260.com/",
-      "https://torrentsome261.com/",
       "https://torrentsome262.com/",
       "https://torrentsome263.com/",
       "https://torrentsome264.com/",
@@ -311,7 +309,9 @@
       "https://torrentsome271.com/",
       "https://torrentsome272.com/",
       "https://torrentsome273.com/",
-      "https://torrentsome274.com/"
+      "https://torrentsome274.com/",
+      "https://torrentsome275.com/",
+      "https://torrentsome276.com/"
     ],
     "name": "Torrentsome",
     "presets": [],
@@ -326,6 +326,6 @@
     "supportsSearch": true,
     "tags": []
   },
-  "sha1": "7862888d15a9216ec7389a205e7f97121e54cae4",
+  "sha1": "b2027af2ae14b1bedc4acb424c1f2f2490cef236",
   "status": 200
 }

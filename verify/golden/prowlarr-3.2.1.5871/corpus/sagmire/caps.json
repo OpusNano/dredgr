@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"100010\" name=\"Torrents\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "sagmire",
   "file": "v11/sagmire.yml",
-  "inputs": "aad2f46d46c8b2961f64fe1cdd2f1830bc132d54",
+  "inputs": "ec209d614ba9936ecc5a9bd92d2bcdf7bcd324f0",
   "prowlarr": "3.2.1.5871",
   "schema": {
     "added": "0001-01-01T00:00:00Z",
@@ -283,6 +283,6 @@
     "supportsSearch": true,
     "tags": []
   },
-  "sha1": "5125e7ff5154ca56272ad88e95afe89aa866b775",
+  "sha1": "bafc7759f2cc4e82edb5a2c5b3531e06bed2e938",
   "status": 200
 }
