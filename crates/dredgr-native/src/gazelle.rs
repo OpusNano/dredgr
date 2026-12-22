@@ -1,8 +1,7 @@
 //! The Gazelle base itself (Prowlarr 2.7.0.5723's `Gazelle/GazelleBase.cs`,
 //! `GazelleRequestGenerator.cs` and `GazelleParser.cs`, read as data, the custom-code rule): the
-//! address every site on it asks (Secret Cinema, DICMusic, BrokenStones, AlphaRatio), when a failed answer
-//! ends the session, and the base's own reader, which DICMusic uses as it is
-//! and BrokenStones too. The runs (login by form or a cookie, the turned-away retry, grabs) are
+//! address every site on it asks (DICMusic, BrokenStones, AlphaRatio), when a failed answer ends
+//! the session, and the base's own reader, which DICMusic uses as it is and BrokenStones too. The runs (login by form or a cookie, the turned-away retry, grabs) are
 //! [`GreatPosterWall`]'s.
 //!
 //! - Search: `GET ajax.php?action=browse&order_by=time&order_way=desc[&searchstr=..]
@@ -40,9 +39,9 @@ use crate::redacted::{Flags, GroupInfo, Torrent, counts, dated_group_time, detai
 use crate::{Rows, push_pair, term};
 
 /// The search's address; none when the site is not asked (a parameter or category the caps lack:
-/// observed Secret Cinema's `modes-b`, `modes-d`, `cats-*`, DICMusic's `movie-imdb`,
-/// `audio-mp3`). TV and book searches, and movie ones where the caps have none, ask as a basic
-/// one with the term (observed `tv-q`, `book`, DICMusic's `movie-q`).
+/// observed DICMusic's `movie-imdb`, `audio-mp3`). TV and book searches, and movie ones where the
+/// caps have none, ask as a basic one with the term (observed `tv-q`, `book`, DICMusic's
+/// `movie-q`).
 pub(crate) fn search_url(t: &GreatPosterWall, q: &Query) -> Option<String> {
     if t.caps.answers_empty(q) {
         return None;
@@ -388,17 +387,12 @@ impl FileGrab {
     }
 
     /// The site's page saying a token cannot be spent, for a link asking to spend one
-    /// (Prowlarr's test: not starting as a torrent does, one of its four messages). The pair's
-    /// name read without case: Secret Cinema's links say `useToken` (EXPLAINED
-    /// `secretcinema-token-retry`).
+    /// (Prowlarr's test: not starting as a torrent does, one of its four messages).
     fn no_token_left(&self, resp: &Response) -> bool {
         if !self.retry
             || self.asked_again
             || resp.body.first().is_none_or(|&b| b == b'd')
-            || !self
-                .url
-                .split_once('?')
-                .is_some_and(|(_, q)| q.split('&').any(|p| p.eq_ignore_ascii_case("usetoken=1")))
+            || !self.url.split_once('?').is_some_and(|(_, q)| q.split('&').any(|p| p == "usetoken=1"))
         {
             return false;
         }
@@ -409,8 +403,7 @@ impl FileGrab {
 
 pub(crate) fn without_token(url: &str) -> String {
     let Some((path, query)) = url.split_once('?') else { return url.to_string() };
-    let kept: Vec<&str> =
-        query.split('&').filter(|p| !p.split('=').next().is_some_and(|k| k.eq_ignore_ascii_case("usetoken"))).collect();
+    let kept: Vec<&str> = query.split('&').filter(|p| !p.split('=').next().is_some_and(|k| k == "usetoken")).collect();
     if kept.is_empty() { path.to_string() } else { format!("{path}?{}", kept.join("&")) }
 }
 

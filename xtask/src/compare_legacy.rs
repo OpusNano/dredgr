@@ -27,7 +27,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::compare::{api, errors, mock, mock_log, mock_seq};
-use crate::compare_native::{Step, offered, with_base};
+use crate::compare_native::{Step, TRACKERS, with_base};
 use crate::http;
 use crate::rig;
 
@@ -267,7 +267,7 @@ pub fn run() -> bool {
         search: "t=search&q=probe",
     });
     let mut natives = Vec::new();
-    for t in offered() {
+    for t in TRACKERS {
         let item = item_of(&|i| i["implementation"] == t.implementation, t.implementation);
         let legacy: Vec<String> = item["legacyUrls"]
             .as_array()

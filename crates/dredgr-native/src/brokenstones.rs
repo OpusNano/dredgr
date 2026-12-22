@@ -7,7 +7,7 @@
 //!
 //! All of it is the Gazelle base's: it logs in, keeps its session and grabs on GreatPosterWall's
 //! runs ([`GreatPosterWall`](crate::greatposterwall::GreatPosterWall) of `Kind::BrokenStones`:
-//! the login by form, no cookie setting, both credentials required as Secret Cinema's), asks the
+//! the login by form, no cookie setting, both credentials required), asks the
 //! base's address and reads with the base's parser ([`crate::gazelle`]) as DICMusic does. What is
 //! its own is here: the settings, the caps (basic searches only; its eight categories, several on
 //! one standard category: a search for one asks for each of them).

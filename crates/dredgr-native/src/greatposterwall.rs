@@ -25,10 +25,9 @@
 //!   `greatposterwall-token-retry`). Redirected to the login page (the session ended), or
 //!   with no session, it logs in once and asks again (EXPLAINED `gazelle-grab-login`).
 //!
-//! Secret Cinema, DICMusic, BrokenStones and AlphaRatio log in and ask the same way and run on these runs
-//! too ([`Kind`]): the address and session rules are the Gazelle base's (`gazelle.rs`), the
-//! answer Secret Cinema's own (`secretcinema.rs`) or the base's (DICMusic,
-//! BrokenStones, AlphaRatio).
+//! DICMusic, BrokenStones and AlphaRatio log in and ask the same way and run on these runs too
+//! ([`Kind`]): the address, when a login has ended and the answer are the Gazelle base's
+//! (`gazelle.rs`).
 
 use crate::shared::is_redirect;
 use crate::shared::on_site;
@@ -97,7 +96,6 @@ const LOGIN_PAGE: &str = "We are being redirected to the login page. Most likely
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
     GreatPosterWall,
-    SecretCinema,
     DicMusic,
     BrokenStones,
     DesiGaane,
@@ -108,7 +106,6 @@ impl Kind {
     pub(crate) fn spec(self) -> &'static Spec {
         match self {
             Kind::GreatPosterWall => &SPEC,
-            Kind::SecretCinema => &crate::secretcinema::SPEC,
             Kind::DicMusic => &crate::dicmusic::SPEC,
             Kind::BrokenStones => &crate::brokenstones::SPEC,
             Kind::DesiGaane => &crate::desigaane::SPEC,
@@ -136,7 +133,7 @@ pub struct GreatPosterWall {
 impl GreatPosterWall {
     /// Refused as Prowlarr's validator refuses: without a cookie, a username and a password
     /// (each named when blank); with neither, the cookie too (observed `add-*`).
-    /// Secret Cinema has no cookie setting and requires both credentials (its [`Spec`]), so
+    /// BrokenStones has no cookie setting and requires both credentials (its [`Spec`]), so
     /// passes these checks once its settings are checked; DICMusic's are GreatPosterWall's.
     pub(crate) fn new<'s>(kind: Kind, base: String, get: impl Fn(&str) -> &'s str) -> Result<GreatPosterWall, String> {
         let blank = |n: &str| get(n).trim().is_empty();
@@ -186,7 +183,6 @@ impl GreatPosterWall {
                     ..Caps::default()
                 }
             }
-            Kind::SecretCinema => crate::secretcinema::caps(),
             Kind::DicMusic => crate::dicmusic::caps(),
             Kind::BrokenStones => crate::brokenstones::caps(),
             Kind::DesiGaane => crate::desigaane::caps(),
@@ -304,9 +300,6 @@ impl Tracker for GreatPosterWall {
                         // (Prowlarr's).
                         let ends = matches!(&read, Err(SearchError::Response(m)) if m == LOGIN_PAGE);
                         (read, ends)
-                    }
-                    Kind::SecretCinema => {
-                        (crate::secretcinema::read(self, &url, &resp, categories), crate::gazelle::ends_session(&resp))
                     }
                     Kind::DicMusic | Kind::BrokenStones | Kind::DesiGaane | Kind::AlphaRatio => (
                         crate::gazelle::read(self, &url, &resp, categories, &clock),

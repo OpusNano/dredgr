@@ -210,23 +210,6 @@ const DIFFERENT_FIELDS: &[(&str, &str, &str, &[&str], &str)] = &[
     ("orpheus", "nm-time-iso", "nm-time-iso", &["pubDate"], "orpheus-group-time"),
     ("orpheus", "nm-time-zone", "nm-time-zone", &["pubDate"], "orpheus-group-time"),
     ("orpheus", "nm-time-yesterday", "nm-time-yesterday", &["pubDate"], "orpheus-group-time"),
-    ("secretcinema", "seed-neg", "seed-neg", &["attr:seeders"], "secretcinema-out-of-range"),
-    ("secretcinema", "leech-sum", "leech-sum", &["attr:peers"], "secretcinema-out-of-range"),
-    ("secretcinema", "time-z", "time-z", &["pubDate"], "secretcinema-time-zone"),
-    ("secretcinema", "time-offset", "time-offset", &["pubDate"], "secretcinema-time-zone"),
-    ("secretcinema", "s-gt-fraction", "s-gt-fraction", &["pubDate"], "secretcinema-group-time"),
-    ("secretcinema", "rows", "rss", &["title"], "secretcinema-title-name"),
-    ("secretcinema", "rows", "movie", &["title"], "secretcinema-title-name"),
-    ("secretcinema", "rows", "music", &["title"], "secretcinema-title-name"),
-    ("secretcinema", "cats-a", "movies", &["title"], "secretcinema-title-name"),
-    ("secretcinema", "cats-a", "both", &["title"], "secretcinema-title-name"),
-    ("secretcinema", "cats-b", "custom", &["title"], "secretcinema-title-name"),
-    ("secretcinema", "filter", "none", &["title"], "secretcinema-title-name"),
-    ("secretcinema", "filter", "movie", &["title"], "secretcinema-title-name"),
-    ("secretcinema", "filter", "movie-imdb", &["title"], "secretcinema-title-name"),
-    ("secretcinema", "filter", "music", &["title"], "secretcinema-title-name"),
-    ("secretcinema", "token-preferred", "rss", &["title"], "secretcinema-title-name"),
-    ("secretcinema", "token-required", "rss", &["title"], "secretcinema-title-name"),
     ("dicmusic", "seed-neg", "seed-neg", &["attr:seeders"], "dicmusic-out-of-range"),
     ("dicmusic", "leech-sum", "leech-sum", &["attr:peers"], "dicmusic-out-of-range"),
     ("dicmusic", "cover-upper", "cover-upper", &["attr:coverurl"], "dicmusic-cover"),
@@ -300,7 +283,6 @@ const REORDERED: &[(&str, &str, &str, &str)] = &[
     ("orpheus", "nm-time-offset", "nm-time-offset", "orpheus-group-time"),
     ("orpheus", "nm-time-zone", "nm-time-zone", "orpheus-group-time"),
     ("orpheus", "nm-time-iso", "nm-time-iso", "orpheus-group-time"),
-    ("secretcinema", "time-offset", "time-offset", "secretcinema-time-zone"),
 ];
 
 /// Searches where dredgr answers Prowlarr's items and more after them, on purpose: (tracker,
@@ -883,20 +865,6 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("redacted", "time-number", "time-number", 3, false),
     ("redacted", "time-text", "time-text", 3, false),
     ("redacted", "time-zero", "time-zero", 3, false),
-    ("secretcinema", "flag-text", "flag-text", 7, false),
-    ("secretcinema", "id-big", "id-big", 7, false),
-    ("secretcinema", "leech-big", "leech-big", 7, false),
-    ("secretcinema", "missing", "missing", 7, false),
-    ("secretcinema", "seed-float", "seed-float", 7, false),
-    ("secretcinema", "seed-null", "seed-null", 7, false),
-    ("secretcinema", "size-float", "size-float", 7, false),
-    ("secretcinema", "size-null", "size-null", 7, false),
-    ("secretcinema", "time-empty", "time-empty", 7, false),
-    ("secretcinema", "time-missing", "time-missing", 7, false),
-    ("secretcinema", "time-null", "time-null", 7, false),
-    ("secretcinema", "time-number", "time-number", 7, false),
-    ("secretcinema", "time-text", "time-text", 7, false),
-    ("secretcinema", "time-zero", "time-zero", 7, false),
     ("torrentday", "c-row-bad", "limited", 2, true),
     ("torrentday", "cat-missing", "cat-missing", 2, false),
     ("torrentday", "completed-null", "completed-null", 2, false),
@@ -1266,12 +1234,10 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
     ("greatposterwall", "token-preferred", 500, 200, "greatposterwall-token-retry"),
     ("greatposterwall", "login-200", 500, 200, "gazelle-grab-login"),
     ("greatposterwall", "grab-session-ended", 500, 200, "gazelle-grab-login"),
-    ("secretcinema", "login-200", 500, 200, "gazelle-grab-login"),
     ("dicmusic", "login-200", 500, 200, "gazelle-grab-login"),
     ("brokenstones", "login-200", 500, 200, "gazelle-grab-login"),
     ("desigaane", "login-200", 500, 200, "gazelle-grab-login"),
     ("alpharatio", "login-200", 500, 200, "gazelle-grab-login"),
-    ("secretcinema", "token-preferred", 500, 200, "secretcinema-token-retry"),
     ("dicmusic", "token-preferred", 500, 200, "dicmusic-token-retry"),
     ("dicmusic", "token-enough", 500, 200, "dicmusic-token-retry"),
     ("dicmusic", "token-large", 500, 200, "dicmusic-token-retry"),
@@ -1296,7 +1262,6 @@ const DIFFERENT_GRABS: &[(&str, &str, u64, u16, &str)] = &[
 /// (tracker, group, why). That login is not counted against Prowlarr's logins of the group.
 const GRAB_LOGINS: &[(&str, &str, &str)] = &[
     ("greatposterwall", "grab-login", "gazelle-grab-login"),
-    ("secretcinema", "grab-login", "gazelle-grab-login"),
     ("dicmusic", "grab-login", "gazelle-grab-login"),
     ("brokenstones", "grab-login", "gazelle-grab-login"),
     ("desigaane", "grab-login", "gazelle-grab-login"),
@@ -1331,7 +1296,6 @@ const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     ("greatposterwall", "bad-creds", 400, 201, "native-add-empty"),
     ("redacted", "bad-creds", 400, 201, "native-add-empty"),
     ("orpheus", "bad-creds", 400, 201, "native-add-empty"),
-    ("secretcinema", "bad-creds", 400, 201, "native-add-empty"),
     ("dicmusic", "bad-creds", 400, 201, "native-add-empty"),
     ("mteamtp", "add-adult-only", 400, 201, "native-add-empty"),
     ("brokenstones", "bad-creds", 400, 201, "native-add-empty"),
@@ -3161,7 +3125,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>, Vec<Answer>, Vec<(St
         // Prowlarr it was compared with, the differences declared in EXPLAINED.
         let spec =
             dredgr_native::spec(t.name).unwrap_or_else(|| panic!("{}: not a native tracker of dredgr's", t.name));
-        assert_eq!(doc["prowlarr"], super::reference_version(t.name).as_str(), "{}: the golden's Prowlarr", t.name);
+        assert_eq!(doc["prowlarr"], rig::pin("PROWLARR_VERSION").as_str(), "{}: the golden's Prowlarr", t.name);
         assert_eq!(doc["prowlarr"], spec.compared_with, "{}: compared_with", t.name);
         let explained = std::fs::read_to_string(rig::root().join("verify/EXPLAINED.toml")).expect("EXPLAINED.toml");
         for d in spec.declared {
@@ -3190,8 +3154,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>, Vec<Answer>, Vec<(St
             "anidex" => "-",
             "bakabt" => "login.php",
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
-            "greatposterwall" | "secretcinema" | "dicmusic" | "brokenstones" | "desigaane" | "alpharatio"
-            | "libble" => "login.php",
+            "greatposterwall" | "dicmusic" | "brokenstones" | "desigaane" | "alpharatio" | "libble" => "login.php",
             "speedcd" => "checkpoint/API|checkpoint/",
             // The landing page, then the form (a GET of the first is the login's page).
             "xspeeds" | "revolutiontt" => "login.php|takelogin.php",

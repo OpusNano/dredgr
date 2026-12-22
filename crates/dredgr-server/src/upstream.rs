@@ -509,14 +509,19 @@ pub async fn retarget(state: &Arc<crate::api::State>) -> usize {
 /// Moves each indexer saved through the API with a retired native tracker
 /// ([`dredgr_native::RETIRED`]) to the definition that runs the site now, once the folders
 /// offer it, keeping the settings both ask for; the number moved. Until then the indexer stays
-/// as saved and fails, saying which definition took its place.
+/// as saved and fails, saying which definition took its place, as one whose definition asks for a
+/// setting it lacks does for good.
 pub async fn move_retired(state: &Arc<crate::api::State>) -> usize {
     let sys = &state.system;
-    let on: Vec<(u32, &'static dredgr_native::Retired)> = state.config.with(|c| {
+    let on: Vec<(u32, &'static dredgr_native::Retired, &'static [&'static str])> = state.config.with(|c| {
         c.indexers
             .values()
             .filter(|ix| ix.cfg.source == crate::config::Source::Api)
-            .filter_map(|ix| Some((ix.id, dredgr_native::retired(ix.cfg.native.as_deref()?)?)))
+            .filter_map(|ix| {
+                let r = dredgr_native::retired(ix.cfg.native.as_deref()?)?;
+                let dredgr_native::Saved::Moves(kept) = r.saved else { return None };
+                Some((ix.id, r, kept))
+            })
             .collect()
     });
     if on.is_empty() {
@@ -525,7 +530,7 @@ pub async fn move_retired(state: &Arc<crate::api::State>) -> usize {
     let catalogue = Arc::clone(&sys.catalogue);
     let Ok(offered) = tokio::task::spawn_blocking(move || {
         on.into_iter()
-            .filter_map(|(id, r)| Some((id, r, catalogue.find(r.definition)?.path.clone())))
+            .filter_map(|(id, r, kept)| Some((id, r, kept, catalogue.find(r.definition)?.path.clone())))
             .collect::<Vec<_>>()
     })
     .await
@@ -534,14 +539,14 @@ pub async fn move_retired(state: &Arc<crate::api::State>) -> usize {
     };
     let mut renewed = Vec::new();
     let edit = sys.edit.lock().await;
-    for (id, r, path) in offered {
+    for (id, r, kept, path) in offered {
         let Some(old) = state.indexer(id).filter(|ix| ix.cfg.native.as_deref() == Some(r.id)) else {
             continue;
         };
         let mut cfg = old.cfg.clone();
         cfg.native = None;
         cfg.definition = Some(path.clone());
-        cfg.settings.retain(|(k, _)| r.settings.contains(&k.as_str()));
+        cfg.settings.retain(|(k, _)| kept.contains(&k.as_str()));
         if let Some(store) = &sys.store {
             let row = cfg.clone();
             let saved = store.call(move |c| Ok(crate::store::indexers::update(c, &row))).await;

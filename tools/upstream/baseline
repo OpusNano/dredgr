@@ -273,8 +273,6 @@ watch rutracker jackett RuTracker.cs 52a4f8d66357d49e4f9f280eaa9534f5680760ab
 watch rutracker prowlarr RuTracker.cs fdf9aa466adfcf46f090e7a1061bb343263f7146
 watch scenehd jackett SceneHD.cs abf6ce70339e08b3419d0d48efb9e91d44f809b5
 watch scenehd prowlarr SceneHD.cs bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
-watch secretcinema jackett SecretCinema.cs ada047a42d957f78e2402c1cf7bcb46c93103cfb
-watch secretcinema prowlarr SecretCinema.cs 1c530df355883bc7757f9d52295b54044ff52632
 watch shazbat jackett Shazbat.cs de74ee0d03a234032480b5d1ffcb3142c04600b5
 watch shazbat prowlarr Shazbat.cs 407acb6844ba9d3db1143fc9b3af2d84ea1a06fb
 watch speedapp jackett SpeedApp.cs 9deff2317a7c35740982d665d687cdf5b0773fb5

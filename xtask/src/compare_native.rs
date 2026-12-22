@@ -85,7 +85,6 @@ pub(crate) mod replay;
 mod revolutiontt;
 mod rutracker;
 mod scenehd;
-mod secretcinema;
 mod shazbat;
 mod simurg;
 mod speedapp;
@@ -195,7 +194,6 @@ pub const TRACKERS: &[Tracker] = &[
     greatposterwall::TRACKER,
     redacted::TRACKER,
     orpheus::TRACKER,
-    secretcinema::TRACKER,
     dicmusic::TRACKER,
     brokenstones::TRACKER,
     desigaane::TRACKER,
@@ -222,20 +220,6 @@ pub const TRACKERS: &[Tracker] = &[
 /// has them.
 pub const RECORDED_ONLY: &[Tracker] = &[];
 
-/// Trackers the pinned Prowlarr no longer offers and dredgr still runs: (tracker, the last version
-/// that offered it, which its golden is recorded from). They are replayed, never recorded.
-pub const LAST_OFFERED: &[(&str, &str)] = &[("secretcinema", "3.1.0.5799")];
-
-/// The [`TRACKERS`] the pinned Prowlarr offers.
-pub fn offered() -> impl Iterator<Item = &'static Tracker> {
-    TRACKERS.iter().filter(|t| !LAST_OFFERED.iter().any(|(name, _)| *name == t.name))
-}
-
-/// The Prowlarr version a tracker's golden is recorded from.
-pub fn reference_version(tracker: &str) -> String {
-    LAST_OFFERED.iter().find(|(t, _)| *t == tracker).map_or_else(|| rig::pin("PROWLARR_VERSION"), |(_, v)| (*v).into())
-}
-
 /// Trackers Prowlarr lacks: their model and case table, recorded and replayed against Jackett
 /// only (`compare jackett`, [`crate::compare_jackett::REFERENCES`]), never against Prowlarr.
 pub const JACKETT_ONLY: &[Tracker] = &[
@@ -260,7 +244,7 @@ pub fn fixed_api(tracker: &str) -> Option<&'static str> {
 }
 
 fn recorded() -> impl Iterator<Item = &'static Tracker> {
-    offered().chain(RECORDED_ONLY)
+    TRACKERS.iter().chain(RECORDED_ONLY)
 }
 
 fn schema_item<'a>(schema: &'a [Value], t: &Tracker) -> &'a Value {
@@ -326,7 +310,7 @@ pub fn digest(t: &Tracker, phase: Phase) -> String {
 }
 
 pub fn digest_of(t: &Tracker, phase: Phase, groups: &[Group]) -> String {
-    let mut doc = json!({"format": FORMAT, "prowlarr": reference_version(t.name), "name": t.name, "implementation": t.implementation, "groups": groups});
+    let mut doc = json!({"format": FORMAT, "prowlarr": rig::pin("PROWLARR_VERSION"), "name": t.name, "implementation": t.implementation, "groups": groups});
     if phase == Phase::Clocked {
         doc["phase"] = json!({"clocked": CLOCK_FORMAT});
     }

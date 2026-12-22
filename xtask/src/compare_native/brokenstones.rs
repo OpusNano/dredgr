@@ -2,7 +2,7 @@
 //! the base's own `GazelleParser` (its model and table built as DICMusic's). The
 //! protocol as Prowlarr 2.7.0.5723's `BrokenStones.cs` and `Indexers/Definitions/Gazelle/*.cs`
 //! speak it: DICMusic's in all but these. Its address `https://brokenstones.is/`, no legacy ones.
-//! Its settings are `GazelleSettings` (SecretCinema's): a username and a password, both required,
+//! Its settings are `GazelleSettings`: a username and a password, both required,
 //! and the freeleech token choice; no `cookie` setting, so DICMusic's cookie groups and blank
 //! cookie add are not here. Its caps are `new IndexerCapabilities()`: only `q` of a basic search,
 //! no music search (so music searches, like movie, TV and book ones, are modes its caps do not
@@ -115,7 +115,7 @@ mod tests {
     }
 
     /// Failures as every site on the base ([`common_fails`]); the adds without a username and a
-    /// password are refused unasked, `forceSave` too (SecretCinema's settings).
+    /// password are refused unasked, `forceSave` too.
     #[test]
     fn brokenstones_fails_as_observed() {
         let doc = golden(&super::TRACKER, Phase::Cases);

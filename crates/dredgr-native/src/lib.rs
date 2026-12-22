@@ -137,7 +137,6 @@ pub mod redacted;
 pub mod revolutiontt;
 pub mod rutracker;
 pub mod scenehd;
-pub mod secretcinema;
 mod sha256;
 mod shape;
 mod shared;
@@ -364,9 +363,7 @@ pub(crate) fn plain_category_map(table: &[(&str, u32)]) -> dredgr_engine::catego
     CategoryMap { mappings }
 }
 
-/// A tracker dredgr once ran with its own code and now runs through a definition: an indexer
-/// saved with the native id moves to that definition, its username and password kept (both
-/// ask for the same two settings).
+/// A tracker dredgr once ran with its own code and now runs through a definition.
 #[derive(Debug)]
 pub struct Retired {
     /// The native id an indexer was saved with.
@@ -375,19 +372,51 @@ pub struct Retired {
     pub implementation: &'static str,
     /// The definition that runs the tracker now.
     pub definition: &'static str,
-    /// The settings carried over to the definition, by name.
-    pub settings: &'static [&'static str],
+    pub saved: Saved,
+}
+
+/// What becomes of an indexer saved with a retired tracker's native id.
+#[derive(Debug)]
+pub enum Saved {
+    /// It moves to the definition, which asks for these settings too, by name: they are kept.
+    Moves(&'static [&'static str]),
+    /// It stays as saved and fails, naming the definition and this, which the definition asks for
+    /// and no saved setting holds.
+    Lacks(&'static str),
+}
+
+impl Retired {
+    /// Why an indexer with the native id cannot run, and what runs the site now.
+    fn refusal(&self) -> String {
+        let now =
+            format!("the native tracker {} is retired: the definition {} runs the site now", self.id, self.definition);
+        match self.saved {
+            Saved::Moves(_) => now,
+            Saved::Lacks(what) => format!("{now} and asks for {what}; add an indexer of that definition instead"),
+        }
+    }
 }
 
 /// HD-Torrents: its login form asks for a `csrfToken` since 2026-11, which the definition reads
 /// and the tracker's own code never sent; Prowlarr marked its code obsolete for the definition
 /// (Prowlarr commit 9a0262c9c1, Prowlarr/Indexers commit 9246a15ec7).
-pub const RETIRED: &[Retired] = &[Retired {
-    id: "hdtorrents",
-    implementation: "HDTorrents",
-    definition: "hdtorrents",
-    settings: &["username", "password"],
-}];
+///
+/// Secret Cinema: Prowlarr marked its code obsolete (Prowlarr commit 1c530df355) for the definition,
+/// which reads the site's Torznab API.
+pub const RETIRED: &[Retired] = &[
+    Retired {
+        id: "hdtorrents",
+        implementation: "HDTorrents",
+        definition: "hdtorrents",
+        saved: Saved::Moves(&["username", "password"]),
+    },
+    Retired {
+        id: "secretcinema",
+        implementation: "SecretCinema",
+        definition: "secretcinema",
+        saved: Saved::Lacks("the site's API key"),
+    },
+];
 
 /// The retired tracker saved as native `id`, if it is one.
 pub fn retired(id: &str) -> Option<&'static Retired> {
@@ -454,7 +483,7 @@ pub fn stored_session(
 
 /// Whether a native tracker's login session is its cookies, which Prowlarr keeps in the
 /// indexer's status row as it keeps a definition's (observed GreatPosterWall `login`, `stored`:
-/// `status_cookies`; Secret Cinema's, DICMusic's, BrokenStones', DesiGaane's, Libble's, HD-Torrents', Speed.CD's, XSpeeds', TorrentBytes', RevolutionTT's, NorBits', AlphaRatio's, ImmortalSeed's, PreToMe's and UniOtaku's the same): an import takes
+/// `status_cookies`; DICMusic's, BrokenStones', DesiGaane's, Libble's, HD-Torrents', Speed.CD's, XSpeeds', TorrentBytes', RevolutionTT's, NorBits', AlphaRatio's, ImmortalSeed's, PreToMe's and UniOtaku's the same): an import takes
 /// them as it takes a definition's.
 pub fn session_is_cookies(id: &str) -> bool {
     id == myanonamouse::SPEC.id
@@ -465,7 +494,6 @@ pub fn session_is_cookies(id: &str) -> bool {
         || id == lostfilm::SPEC.id
         || id == bakabt::SPEC.id
         || id == greatposterwall::SPEC.id
-        || id == secretcinema::SPEC.id
         || id == dicmusic::SPEC.id
         || id == brokenstones::SPEC.id
         || id == desigaane::SPEC.id
@@ -572,7 +600,6 @@ static BUILT: &[(&Spec, Duration, Option<Build>)] = &[
     (&redacted::REDACTED.spec, redacted::SPACING, Some(|b, g| Ok(Box::new(Redacted::new(&redacted::REDACTED, b, g)?)))),
     (&redacted::ORPHEUS.spec, redacted::SPACING, Some(|b, g| Ok(Box::new(Redacted::new(&redacted::ORPHEUS, b, g)?)))),
     (&simurg::SPEC, simurg::SPACING, Some(|b, g| Ok(Box::new(simurg::Simurg::new(b, g)?)))),
-    (&secretcinema::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(GreatPosterWall::new(Kind::SecretCinema, b, g)?)))),
     (&dicmusic::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(GreatPosterWall::new(Kind::DicMusic, b, g)?)))),
     (&brokenstones::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(GreatPosterWall::new(Kind::BrokenStones, b, g)?)))),
     (&desigaane::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(GreatPosterWall::new(Kind::DesiGaane, b, g)?)))),
@@ -614,7 +641,7 @@ impl Native {
     /// tracker does not have, a required one missing or empty.
     pub fn new(id: &str, base_url: &str, settings: &[(String, String)]) -> Result<Native, String> {
         let spec = spec(id).ok_or_else(|| match retired(id) {
-            Some(r) => format!("the native tracker {id} is retired: the definition {} runs the site now", r.definition),
+            Some(r) => r.refusal(),
             None => {
                 format!("no native tracker {id} (known: {})", trackers().map(|s| s.id).collect::<Vec<_>>().join(", "))
             }
@@ -1081,12 +1108,16 @@ mod tests {
     fn retired_trackers_are_gone() {
         for r in RETIRED {
             assert!(trackers().all(|t| t.id != r.id && t.implementation != r.implementation), "{r:?}");
-            let e = Native::new(r.id, "https://x.test/", &[]).err().unwrap_or_default();
-            assert_eq!(
-                e,
-                format!("the native tracker {} is retired: the definition {} runs the site now", r.id, r.definition)
-            );
         }
+        let refused = |id| Native::new(id, "https://x.test/", &[]).err().unwrap_or_default();
+        assert_eq!(
+            refused("hdtorrents"),
+            "the native tracker hdtorrents is retired: the definition hdtorrents runs the site now"
+        );
+        assert_eq!(
+            refused("secretcinema"),
+            "the native tracker secretcinema is retired: the definition secretcinema runs the site now and asks for the site's API key; add an indexer of that definition instead"
+        );
     }
 
     #[test]

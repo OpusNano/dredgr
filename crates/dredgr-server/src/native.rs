@@ -3721,8 +3721,7 @@ mod tests {
         assert_eq!(m("/system/status", "/system/status"), Some(Vec::new()));
     }
 
-    /// A site Prowlarr moved from its own code to a definition of the same id (SecretCinema)
-    /// is offered both ways: `kind` reaches the native tracker the folder's file would hide.
+    /// A site with a native tracker and a definition of the same id is offered both ways: `kind` reaches the native tracker the folder's file would hide.
     #[tokio::test]
     async fn a_definition_and_a_native_tracker_can_share_an_id() {
         let dir = std::env::temp_dir().join(format!("dredgr-native-{}-shared-id", std::process::id()));

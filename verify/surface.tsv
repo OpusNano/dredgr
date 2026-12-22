@@ -299,11 +299,6 @@ tracker	simurg	Simurg	Simurg	en-US	https://simurg.world/
 tracker-setting	simurg	apikey	Password	API Key	API Key from the Site (Found in Settings => Access Settings)		required
 tracker-setting	simurg	useFreeleechToken	Checkbox	Use Freeleech Tokens when Available	Spend a freeleech token on each grab of a torrent that is not free already	false	optional
 tracker-caps	simurg	303edef3c918
-tracker	secretcinema	Secret Cinema	SecretCinema	en-US	https://secret-cinema.pw/
-tracker-setting	secretcinema	username	Text	Username	Site Username		required
-tracker-setting	secretcinema	password	Password	Password	Site Password		required
-tracker-setting	secretcinema	useFreeleechToken	Select([("0", "Never"), ("1", "Preferred"), ("2", "Required")])	Use Freeleech Tokens	When to use freeleech tokens	0	optional
-tracker-caps	secretcinema	606d7e8e6857
 tracker	dicmusic	DICMusic	DICMusic	zh-CN	https://dicmusic.com/
 tracker-setting	dicmusic	username	Text	Username	Site Username		optional
 tracker-setting	dicmusic	password	Password	Password	Site Password		optional

@@ -111,7 +111,7 @@ const CARDIGANN: &str = "Cardigann";
 /// Prowlarr's FlareSolverr: it solves challenges; every other implementation carries requests.
 const SOLVER: &str = "FlareSolverr";
 
-/// Trackers Prowlarr 2.7 ran with its own code and has marked obsolete: its schema no longer
+/// Trackers Prowlarr once ran with its own code and has marked obsolete: its schema no longer
 /// offers them (`IndexerFactory.GetDefaultDefinitions` skips them; golden
 /// `redirect/redirect.json` lists none). Each has the definition that took its place
 /// (dredgr runs those, coverage L3), or none: the site closed, cannot be used, or no
@@ -122,6 +122,7 @@ const RETIRED: &[(&str, Option<&str>)] = &[
     ("FunFile", Some("`funfile`")),
     ("CGPeers", Some("`cgpeers`")),
     ("PornoLab", Some("`pornolab`")),
+    ("SecretCinema", Some("`secretcinema` (it asks for the site's API key)")),
     ("Xthor", None),
     ("Rarbg", None),
     ("BinSearch", None),
@@ -139,12 +140,14 @@ pub struct Lacking {
 
 /// A backup's indexer of a tracker dredgr retired from its own code
 /// ([`dredgr_native::RETIRED`]), as Prowlarr stores the definition's: `definitionFile` and the
-/// carried settings under `extraFieldData`, the rest (address, base settings) as they were.
+/// carried settings under `extraFieldData`, the rest (address, base settings) as they were. None
+/// when the definition asks for what the backup does not hold ([`RETIRED`] names it).
 fn moved_to_definition(ix: &super::Indexer) -> Option<super::Indexer> {
     let r = dredgr_native::RETIRED.iter().find(|r| r.implementation == ix.implementation)?;
+    let dredgr_native::Saved::Moves(kept) = r.saved else { return None };
     let mut settings = ix.settings.as_object().cloned().unwrap_or_default();
     let extra: serde_json::Map<String, Value> =
-        r.settings.iter().filter_map(|&k| Some((k.to_string(), settings.remove(k)?))).collect();
+        kept.iter().filter_map(|&k| Some((k.to_string(), settings.remove(k)?))).collect();
     settings.insert("definitionFile".into(), Value::from(r.definition));
     settings.insert("extraFieldData".into(), Value::Object(extra));
     Some(super::Indexer { implementation: CARDIGANN.into(), settings: Value::Object(settings), ..ix.clone() })
@@ -688,7 +691,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     out.uses.sort_by_key(|u| u.2);
 
     // The sessions of imported definition indexers that Prowlarr did not count expired,
-    // and of native trackers whose session is cookies too (GreatPosterWall's, Secret Cinema's,
+    // and of native trackers whose session is cookies too (GreatPosterWall's,
     // DICMusic's, BrokenStones'); one without a date is taken (the site turns it away if it
     // ended, then dredgr logs in).
     for s in &backup.sessions {
@@ -1829,7 +1832,7 @@ mod tests {
     fn native_trackers_imported() {
         let rows = NATIVE_ROWS.lines().map(expand_repeats).collect::<Vec<_>>();
         let table: Vec<Vec<&str>> = rows.iter().map(|l| l.split(" | ").collect()).collect();
-        assert_eq!(table.len(), 49);
+        assert_eq!(table.len(), 48);
         let backup = Backup {
             indexers: table
                 .iter()
@@ -1951,7 +1954,6 @@ mod tests {
 24 | GPW | GreatPosterWall | {"baseUrl": "https://greatposterwall.com/", "username": "me", "password": "pw", "cookie": null, "useFreeleechToken": 1, "freeleechOnly": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | greatposterwall | https://greatposterwall.com/ | username=me & password=pw & useFreeleechToken=1 & freeleechOnly=false | -
 25 | RED | Redacted | {"baseUrl": "https://redacted.ch/", "apikey": "redk3y", "useFreeleechToken": 2, "freeloadOnly": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | redacted | https://redacted.ch/ | apikey=redk3y & useFreeleechToken=2 & freeloadOnly=false | -
 26 | OPS | Orpheus | {"baseUrl": "https://orpheus.network/", "apikey": "opsk3y", "useFreeleechToken": 1, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | orpheus | https://orpheus.network/ | apikey=opsk3y & useFreeleechToken=1 | -
-27 | SC | SecretCinema | {"baseUrl": "https://secret-cinema.pw/", "username": "me", "password": "pw", "useFreeleechToken": 2, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | secretcinema | https://secret-cinema.pw/ | username=me & password=pw & useFreeleechToken=2 | -
 28 | DIC | DICMusic | {"baseUrl": "https://dicmusic.club/", "username": null, "password": null, "cookie": "session=c1; other=x", "useFreeleechToken": 1, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | dicmusic | https://dicmusic.club/ | cookie=session=c1; other=x & useFreeleechToken=1 | -
 29 | BS | BrokenStones | {"baseUrl": "https://brokenstones.is/", "username": "me", "password": "pw", "useFreeleechToken": 1, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | brokenstones | https://brokenstones.is/ | username=me & password=pw & useFreeleechToken=1 | -
 30 | LBL | Libble | {"baseUrl": "https://libble.me/", "username": "me", "password": "pw", "twoFactorAuthCode": "123456", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | libble | https://libble.me/ | username=me & password=pw & twoFactorAuthCode=123456 | -
@@ -2009,6 +2011,30 @@ mod tests {
         );
         let lacking = lacking(&b, &|_| false);
         assert_eq!(lacking, [Lacking { indexer: 31, name: "HDT".into(), definition: "hdtorrents".into() }]);
+    }
+
+    /// Imported as the definition it would fail for the API key the backup does not hold; nor is
+    /// the definition fetched for it.
+    #[test]
+    fn a_retired_native_without_what_its_definition_asks_for_is_not_imported() {
+        let sc = indexer(
+            27,
+            "SC",
+            "SecretCinema",
+            json!({"baseUrl": "https://secret-cinema.pw/", "username": "me", "password": "pw", "useFreeleechToken": 2}),
+        );
+        let b = Backup { indexers: vec![sc], mappings: Vec::new(), ..backup() };
+        let def = Arc::new(Summary { id: "secretcinema".into(), ..(*summary()).clone() });
+        let p = plan(&b, |_| Some(Arc::clone(&def)), 100_000);
+        assert!(p.indexers.is_empty());
+        assert_eq!(
+            notes_of(&p, "indexer 27 (SC)"),
+            [(
+                Outcome::NotImported,
+                "Prowlarr no longer offers its own code for it (SecretCinema, marked obsolete): the definition `secretcinema` (it asks for the site's API key) took its place; add that instead"
+            )]
+        );
+        assert_eq!(lacking(&b, &|_| false), []);
     }
 
     fn proxy(id: u32, name: &str, implementation: &str, settings: Value, tags: Vec<u32>) -> super::super::Proxy {

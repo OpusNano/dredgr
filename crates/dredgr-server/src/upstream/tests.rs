@@ -771,3 +771,35 @@ async fn a_retired_native_moves_to_its_definition() {
     assert_eq!(st.indexer(6).expect("indexer").cfg.native.as_deref(), Some(r.id), "the config file's own");
     assert_eq!(move_retired(&st).await, 0, "moved once");
 }
+
+/// An indexer saved with a retired native tracker whose definition asks for a setting it lacks
+/// stays as saved with the definition offered, and fails naming it and the setting.
+#[tokio::test]
+async fn a_retired_native_lacking_its_definitions_key_stays_and_says_so() {
+    let data = scratch("retired-key");
+    let folder = data.join("defs");
+    std::fs::create_dir_all(&folder).expect("folder");
+    let html = String::from_utf8(rig_def("dredgrbenchhtml")).expect("utf-8");
+    std::fs::write(folder.join("secretcinema.yml"), html.replacen("id: dredgrbenchhtml", "id: secretcinema", 1))
+        .expect("write");
+    let system = crate::api::System {
+        data_dir: data.to_path_buf(),
+        catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![folder])),
+        ..Default::default()
+    };
+    assert!(system.catalogue.find("secretcinema").is_some());
+    let st = Arc::new(crate::api::State::test(Duration::from_secs(10), Default::default(), system));
+    let cfg = crate::config::IndexerConfig {
+        native: Some("secretcinema".into()),
+        source: crate::config::Source::Api,
+        settings: [("username", "me"), ("password", "pw")].map(|(k, v)| (k.to_string(), v.to_string())).into(),
+        ..crate::config::IndexerConfig::test(5, "https://site.test/")
+    };
+    let settings = cfg.settings.clone();
+    crate::native::indexers::swap(&st, 5, Some(Arc::new(crate::indexer::Indexer::new(cfg))));
+    assert_eq!(move_retired(&st).await, 0);
+    let kept = st.indexer(5).expect("indexer");
+    assert_eq!((kept.cfg.native.as_deref(), &kept.cfg.settings), (Some("secretcinema"), &settings));
+    let e = kept.ready().await.err().expect("no native code").to_string();
+    assert!(e.contains("the definition secretcinema runs the site now and asks for the site's API key"), "{e}");
+}
