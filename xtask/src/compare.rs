@@ -2091,49 +2091,116 @@ fn targets() -> Vec<Target> {
     targets
 }
 
-/// A JSON mock site that answers `path` with `body`.
-/// How many days the local day is ahead of the UTC day at `clock`, when the definition or one of
-/// `texts` (what the site answered, the settings) holds a day word; else 0. Prowlarr counts
-/// `today`, `yesterday` and `tomorrow` from the UTC day, dredgr from the local one
-/// (`verify/EXPLAINED.toml`: `day-words-local-day`).
-pub(crate) fn day_word_shift<'a>(
+/// How many days dredgr may date a release apart from Prowlarr at `clock`, given the definition and
+/// `texts` (what the site answered, the settings). Empty when none can be.
+///
+/// dredgr counts `today`, `yesterday`, `tomorrow` and the day of a time without a date from the
+/// day in the zone the text states, else from the local day. Prowlarr puts the time, turned into
+/// local time of day, on the day counted from the UTC day after a day word, and counts a time
+/// without a date from the local day (`verify/EXPLAINED.toml`: `day-words-local-day`,
+/// `stated-zone-day`).
+pub(crate) fn day_shifts<'a>(
     clock: &Clock<'_>,
     definition: &dredgr_engine::definition::Definition,
     texts: impl IntoIterator<Item = &'a [u8]>,
-) -> i64 {
-    let holds = |text: &[u8]| {
-        ["today", "yesterday", "tomorrow"]
-            .iter()
-            .any(|word| text.windows(word.len()).any(|w| w.eq_ignore_ascii_case(word.as_bytes())))
-    };
-    let local = clock.now.0 + i64::from(clock.zone.offset_at(clock.now.0));
-    let shift = local.div_euclid(86_400) - clock.now.0.div_euclid(86_400);
-    if shift != 0 && (texts.into_iter().any(holds) || holds(format!("{definition:?}").as_bytes())) { shift } else { 0 }
+) -> Vec<i64> {
+    let definition = format!("{definition:?}");
+    let texts: Vec<&[u8]> = texts.into_iter().collect();
+    let all = [&texts[..], &[definition.as_bytes()]].concat();
+    let day = |offset: i64| (clock.now.0 + offset).div_euclid(86_400);
+    let local_offset = i64::from(clock.zone.offset_at(clock.now.0));
+    let (utc, local) = (day(0), day(local_offset));
+    let stated: Vec<i64> = all.iter().flat_map(|t| stated_offsets(t)).collect();
+    let mut shifts = Vec::new();
+    if all.iter().any(|t| holds_day_word(t)) {
+        shifts.push(local - utc);
+        for &offset in &stated {
+            // Turned into local time, some times of the day fall on the day before or after.
+            shifts.extend([day(offset) - utc, day(offset) - utc + (local_offset - offset).signum()]);
+        }
+    }
+    if has_dateless_zone_layout(&definition) {
+        shifts.extend(stated.iter().map(|&offset| day(offset) - local));
+    }
+    shifts.retain(|&s| s != 0);
+    shifts.sort_unstable();
+    shifts.dedup();
+    shifts
 }
 
-/// [`diff_items`], a date of dredgr's exactly `day_shift` local days after Prowlarr's
-/// ([`day_word_shift`]) being no difference.
+pub(crate) fn holds_day_word(text: &[u8]) -> bool {
+    ["today", "yesterday", "tomorrow"]
+        .iter()
+        .any(|word| text.windows(word.len()).any(|w| w.eq_ignore_ascii_case(word.as_bytes())))
+}
+
+/// The offsets (`+08:00`, `-0700`; seconds east of UTC) that follow a time of day in `text` or
+/// begin a quoted string (a definition's `append` argument), spaces before them allowed.
+pub(crate) fn stated_offsets(text: &[u8]) -> Vec<i64> {
+    let two = |t: &[u8]| match t {
+        [a, b, ..] if a.is_ascii_digit() && b.is_ascii_digit() => Some(i64::from((a - b'0') * 10 + (b - b'0'))),
+        _ => None,
+    };
+    let mut out = Vec::new();
+    for (i, sign) in text.iter().enumerate().filter(|(_, c)| matches!(c, b'+' | b'-')) {
+        let before = text[..i].trim_ascii_end();
+        let after_time = matches!(before, [.., b':', a, b] if a.is_ascii_digit() && b.is_ascii_digit());
+        if !after_time && before.last() != Some(&b'"') {
+            continue;
+        }
+        let rest = &text[i + 1..];
+        let minutes = rest.get(2..).map(|m| m.strip_prefix(b":").unwrap_or(m));
+        if let (Some(h), Some(m)) = (two(rest), minutes.and_then(two))
+            && h <= 14
+            && m < 60
+        {
+            let offset = h * 3600 + m * 60;
+            out.push(if *sign == b'-' { -offset } else { offset });
+        }
+    }
+    out
+}
+
+/// Whether a quoted string of `definition` (its debug form) is a layout of a time and a zone with
+/// no date, such as `HH:mm zzz`.
+fn has_dateless_zone_layout(definition: &str) -> bool {
+    definition.split('"').any(|s| s.contains(":mm") && s.ends_with('z') && !s.contains(['d', 'M', 'y']))
+}
+
+/// [`diff_items`], a date of dredgr's exactly one of `day_shifts` ([`day_shifts`]) days after
+/// Prowlarr's being no difference: the release's, or one a definition copied into the description.
 pub(crate) fn diff_items_day_words(
     p: &Item,
     d: &Item,
     clock: &Clock<'_>,
     slack: i64,
-    day_shift: i64,
+    day_shifts: &[i64],
 ) -> Vec<(String, String)> {
     let mut out = diff_items(p, d, clock, slack);
-    let wall = |i: &Item| {
-        let t = date::parse_loose(i.get("pubDate")?, clock).ok()?.0;
-        Some(t + i64::from(clock.zone.offset_at(t)))
+    let wall = |t: date::Timestamp| t.0 + i64::from(clock.zone.offset_at(t.0));
+    let shifted = |p: date::Timestamp, d: date::Timestamp| {
+        day_shifts.iter().any(|shift| (wall(p) + shift * 86_400 - wall(d)).abs() <= slack)
     };
-    if day_shift != 0
-        && let (Some(p), Some(d)) = (wall(p), wall(d))
-        && (p + day_shift * 86_400 - d).abs() <= slack
-    {
-        out.retain(|(k, _)| k != "pubDate");
-    }
+    let release_date = |i: &Item| date::parse_loose(i.get("pubDate")?, clock).ok();
+    let copied_dates_shifted = |p: &str, d: &str| {
+        let pieces = |text: &str| text.split(['|', '=']).map(str::to_string).collect::<Vec<_>>();
+        let (p, d) = (pieces(p), pieces(d));
+        p.len() == d.len()
+            && p.iter().zip(&d).all(|(p, d)| {
+                p == d
+                    || matches!((date::parse_local_form(p, clock), date::parse_local_form(d, clock)),
+                        (Some(p), Some(d)) if shifted(p, d))
+            })
+    };
+    out.retain(|(key, _)| match key.as_str() {
+        "pubDate" => !matches!((release_date(p), release_date(d)), (Some(p), Some(d)) if shifted(p, d)),
+        "description" => !matches!((p.get(key), d.get(key)), (Some(p), Some(d)) if copied_dates_shifted(p, d)),
+        _ => true,
+    });
     out
 }
 
+/// A JSON mock site that answers `path` with `body`.
 fn json_route(path: &str, body: String) -> Value {
     json!({"kind": "json", "total": 0, "routes": [{"path": path, "content_type": "application/json", "body": body}]})
 }
@@ -2512,14 +2579,14 @@ pub fn run() -> bool {
                         dredgr_items(&o.releases, &t.site, t.prowlarr_id, t.compiled.definition.privacy, &zone);
                     let pages: Vec<Vec<u8>> = responses.iter().map(golden_body_bytes).collect();
                     let settings = t.settings.iter().map(|(_, v)| v.as_bytes());
-                    let day_shift =
-                        day_word_shift(&clock, &t.compiled.definition, pages.iter().map(Vec::as_slice).chain(settings));
+                    let day_shifts =
+                        day_shifts(&clock, &t.compiled.definition, pages.iter().map(Vec::as_slice).chain(settings));
                     for (i, p) in want.iter().enumerate() {
                         let key = |it: &Item| it.get("guid").cloned().unwrap_or_default();
                         let d = d_items.iter().find(|d| key(d) == key(p)).or_else(|| d_items.get(i));
                         let Some(d) = d else { continue };
                         items_compared += 1;
-                        for (k, what) in diff_items_day_words(p, d, &clock, 5, day_shift) {
+                        for (k, what) in diff_items_day_words(p, d, &clock, 5, &day_shifts) {
                             let e = field_diffs.entry(format!("{}: {k}", t.def_name)).or_insert((0, String::new()));
                             e.0 += 1;
                             if e.1.is_empty() {
@@ -2786,7 +2853,7 @@ mod replay {
                         &CentralEurope,
                     );
                     let settings = g["settings"].as_array().expect("settings").iter();
-                    let day_shift = day_word_shift(
+                    let day_shifts = day_shifts(
                         &clock,
                         &compiled.definition,
                         responses
@@ -2795,7 +2862,7 @@ mod replay {
                             .chain(settings.map(|kv| kv[1].as_str().unwrap().as_bytes())),
                     );
                     for (p, d) in items.iter().zip(&ours) {
-                        for (k, what) in diff_items_day_words(p, d, &clock, 5, day_shift) {
+                        for (k, what) in diff_items_day_words(p, d, &clock, 5, &day_shifts) {
                             failures.push(format!("{label}: {k}: {what}"));
                         }
                     }

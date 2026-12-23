@@ -1,7 +1,8 @@
 //! `cargo xt compare daywords` (stepped clock): which day the pinned Prowlarr counts `today`,
-//! `yesterday` and `tomorrow` from, and which day it gives a time without a date, asked at noon,
-//! ten minutes after local midnight (while the UTC date is still the day before) and once the
-//! UTC date has changed too. The rig's zone must be east of UTC, by less than two hours and ten
+//! `yesterday` and `tomorrow` from, and which day it gives a time without a date, with a zone after
+//! the time and without one, asked at noon, ten minutes after local midnight (while the UTC date
+//! is still the day before), once the UTC date has changed too, and in the evening (when it is
+//! the next day at +08:00). The rig's zone must be east of UTC, by less than two hours and ten
 //! minutes.
 //!
 //! Written to `verify/golden/<prowlarr>/daywords/daywords.json` and replayed by this module's
@@ -44,11 +45,19 @@ const ROWS: &[(&str, &str)] = &[
     ("dp", "22:30"),
     ("tz", "22:30 +08:00"),
     ("tz", "00:05 -07:00"),
+    ("fz", "Today 02:10 +08:00"),
+    ("dt", "Today 02:10 +08:00"),
+    ("dt", "Yesterday 22:30 -07:00"),
+    ("tz", "02:10 +08:00"),
 ];
 
 /// When the page is searched: a label, days after the recording's first day, local seconds into it.
-const MOMENTS: &[(&str, i64, i64)] =
-    &[("noon", 0, 12 * 3600 + 1800), ("after local midnight", 1, 600), ("after UTC midnight", 1, 2 * 3600 + 600)];
+const MOMENTS: &[(&str, i64, i64)] = &[
+    ("noon", 0, 12 * 3600 + 1800),
+    ("after local midnight", 1, 600),
+    ("after UTC midnight", 1, 2 * 3600 + 600),
+    ("evening", 1, 19 * 3600 + 1080),
+];
 
 const LEAD_S: i64 = 120;
 
@@ -135,14 +144,16 @@ mod replay {
 
     use super::*;
     use crate::compare::{
-        CentralEurope, Item, day_word_shift, definition_text, diff_items, diff_items_day_words, dredgr_items,
-        query_from,
+        CentralEurope, Item, day_shifts, definition_text, diff_items, diff_items_day_words, dredgr_items,
+        holds_day_word, query_from, stated_offsets,
     };
 
-    /// dredgr's dates are Prowlarr's, but for the day words while the local day is not the UTC
-    /// day: those are a day later, and every one of them is.
+    /// dredgr's dates are Prowlarr's, but for the day: after a day word Prowlarr puts the time,
+    /// turned into local time of day, on the day counted from the UTC day, and it counts a time
+    /// without a date from the local day; dredgr counts both from the day in the zone the text
+    /// states, else from the local day.
     #[test]
-    fn dates_as_prowlarr_but_day_words_from_the_local_day() {
+    fn dates_as_prowlarr_but_for_the_day_they_count_from() {
         let version = rig::pin("PROWLARR_VERSION");
         let path = rig::root().join(format!("verify/golden/prowlarr-{version}/daywords/daywords.json"));
         let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
@@ -152,7 +163,7 @@ mod replay {
         let config = Config::new(&compiled.definition, g["url"].as_str().expect("url"));
         let moments = g["moments"].as_array().expect("moments");
         assert_eq!(moments.len(), MOMENTS.len());
-        let mut days_differ = 0;
+        let mut apart = std::collections::BTreeSet::new();
         for m in moments {
             let clock = Clock { now: Timestamp(m["now"].as_i64().expect("now")), zone: &CentralEurope };
             let (mut session, query) = (Session::new(), query_from(&[("t", "search")]));
@@ -164,8 +175,9 @@ mod replay {
             let ours = dredgr_items(&outcome.releases, SITE, 1, compiled.definition.privacy, &CentralEurope);
             let theirs = m["dates"].as_array().expect("dates");
             assert_eq!((ours.len(), theirs.len()), (ROWS.len(), ROWS.len()), "{}", m["moment"]);
-            let shift = day_word_shift(&clock, &compiled.definition, [page.as_bytes()]);
-            days_differ += usize::from(shift != 0);
+            let day = |offset: i64| (clock.now.0 + offset).div_euclid(86_400);
+            let local_offset = m["utc_offset_s"].as_i64().expect("offset");
+            let allowed = day_shifts(&clock, &compiled.definition, [page.as_bytes()]);
             for (ours, theirs) in ours.iter().zip(theirs) {
                 let title = theirs[0].as_str().expect("title");
                 let dated = |date: &str| {
@@ -173,13 +185,61 @@ mod replay {
                 };
                 let (p, d) = (dated(theirs[1].as_str().expect("date")), dated(&ours["pubDate"]));
                 assert_eq!(ours["title"], title);
-                let lower = title.to_lowercase();
-                let day_word = ["today", "yesterday", "tomorrow"].iter().any(|w| lower.contains(w));
-                let label = format!("{}: {title}: {p:?} {d:?}", m["moment"]);
-                assert_eq!(diff_items(&p, &d, &clock, 0).is_empty(), !(day_word && shift != 0), "{label}");
-                assert!(diff_items_day_words(&p, &d, &clock, 0, shift).is_empty(), "{label}");
+                let stated = stated_offsets(title.as_bytes()).first().copied();
+                let (word, zoned) = (holds_day_word(title.as_bytes()), stated.is_some());
+                let offset = stated.unwrap_or(local_offset);
+                let shift = if word {
+                    day(offset) - day(0) + (time_of_day(title) - offset + local_offset).div_euclid(86_400)
+                } else {
+                    day(offset) - day(local_offset)
+                };
+                let label = format!("{}: {title}: {shift} days: {p:?} {d:?}", m["moment"]);
+                assert_eq!(diff_items(&p, &d, &clock, 0).is_empty(), shift == 0, "{label}");
+                assert!(diff_items_day_words(&p, &d, &clock, 0, &[shift]).is_empty(), "{label}");
+                assert!(shift == 0 || allowed.contains(&shift), "{label}: {allowed:?}");
+                if shift != 0 {
+                    apart.insert((word, zoned, shift));
+                }
             }
         }
-        assert_eq!(days_differ, 1, "one moment between local and UTC midnight");
+        let expected = [(false, true, -1), (false, true, 1), (true, false, 1), (true, true, -1), (true, true, 1)];
+        assert_eq!(apart.into_iter().collect::<Vec<_>>(), expected, "(day word, zone, days) seen apart");
+    }
+
+    /// Seconds into the day of the `HH:mm` in `text`; 0 without one.
+    fn time_of_day(text: &str) -> i64 {
+        let Some(i) = text.find(':') else { return 0 };
+        let two = |s: &str| s.parse::<i64>().expect("two digits");
+        two(&text[i - 2..i]) * 3600 + two(&text[i + 1..i + 3]) * 60
+    }
+
+    #[test]
+    fn a_copied_date_may_differ_by_the_days_and_nothing_else() {
+        let clock = Clock { now: Timestamp(1_794_680_280), zone: &CentralEurope };
+        let item = |text: &str| {
+            let date = "Sat, 14 Nov 2026 19:00:00 +0100";
+            Item::from([("description".into(), text.to_string()), ("pubDate".into(), date.to_string())])
+        };
+        let same = |p: &str, d: &str| diff_items_day_words(&item(p), &item(d), &clock, 5, &[1]).is_empty();
+        let prowlarr = "z=Sat, 14 Nov 2026 15:30:00 +1|p=x";
+        assert!(same(prowlarr, "z=Sun, 15 Nov 2026 15:30:00 +1|p=x"));
+        assert!(!same(prowlarr, "z=Mon, 16 Nov 2026 15:30:00 +1|p=x"), "two days");
+        assert!(!same(prowlarr, "z=Sun, 15 Nov 2026 16:30:00 +1|p=x"), "another time");
+        assert!(!same(prowlarr, "z=Sun, 15 Nov 2026 15:30:00 +1|p=y"), "another text");
+    }
+
+    #[test]
+    fn a_day_apart_is_allowed_only_for_texts_that_can_differ() {
+        let compiled = CompiledDefinition::compile(&definition_text("dredgrbenchjson")).expect("compiles");
+        // 14 November 2026, 19:18 at +01:00.
+        let clock = Clock { now: Timestamp(1_794_680_280), zone: &CentralEurope };
+        let shifts = |page: &str| day_shifts(&clock, &compiled.definition, [page.as_bytes()]);
+        assert_eq!(shifts(r#"{"date": "Today 02:10 +08:00"}"#), [1]);
+        assert_eq!(shifts(r#"{"date": "Today 02:10"}"#), [0; 0]);
+        assert_eq!(shifts(r#"{"date": "2026-11-15 02:10:00 +08:00"}"#), [0; 0]);
+        assert_eq!(
+            stated_offsets(b"2026-11-15 02:10:00+0800, 1234-0800, \" -07:30\", 10:00 +99:00"),
+            [28_800, -27_000]
+        );
     }
 }

@@ -854,7 +854,8 @@ pub fn parse_factor(text: &str) -> Result<f64, NumberError> {
 /// - empty text fails (and with it the search);
 /// - all digits are Unix seconds, failing beyond the year 9999 (so milliseconds fail);
 /// - `now`; `today`, `yesterday` and `tomorrow` are midnight, local time, of the local day
-///   (Prowlarr: of the UTC day, EXPLAINED `day-words-local-day`);
+///   (Prowlarr: of the UTC day, EXPLAINED `day-words-local-day`); before a time with a numeric
+///   offset they count from the day at that offset (EXPLAINED `stated-zone-day`);
 /// - text with `ago` is a time-ago text;
 /// - anything else goes through the general reader, where `Z`, `GMT` and `UTC` are ignored (the
 ///   time is read as local time) while a numeric offset such as `+02:00` is honoured.
@@ -870,12 +871,11 @@ pub fn parse_date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, date::Date
         const YEAR_10000: i64 = 253_402_300_800;
         return t.parse::<i64>().ok().filter(|&s| s < YEAR_10000).map(Timestamp).ok_or_else(fail);
     }
-    // A day word is read in local wall-clock time: at midnight, or at the time of day that
-    // follows it (`yesterday 10:00`, `today at 23:30`).
+    // A day word is read in local wall-clock time, or in that of the offset after the time: at
+    // midnight, or at the time of day that follows it (`yesterday 10:00`, `today at 23:30`).
     // ASCII case folding gives what full lower-casing gave: the only non-ASCII characters whose
     // lower case holds an ASCII letter are the Kelvin sign (`k`) and `İ` (`i`), and none of
     // these words holds a `k` or an `i`.
-    let today = clock.local_now().div_euclid(86_400);
     for (word, shift) in [("today", 0), ("yesterday", -1), ("tomorrow", 1)] {
         if !t.get(..word.len()).is_some_and(|head| head.eq_ignore_ascii_case(word)) {
             continue;
@@ -890,18 +890,16 @@ pub fn parse_date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, date::Date
             };
             // A zone after the time (observed 2026-11-14, `cargo xtask compare`,
             // `dredgrprobefilter`: `Today 13:30:04+01:00`, `Yesterday 22:30 +01:00`, as
-            // Bittorrentfiles writes them). **Probe**: an offset other than the local one
-            // (assumed honoured, as `fuzzytime` does).
+            // Bittorrentfiles writes them; `Today 22:30+08:00` through `cargo xt compare daywords`).
             date::time_and_offset(rest)
         } else if rest.is_empty() {
             Some((0, None))
         } else {
             None
         };
-        match time {
-            Some((time, Some(offset))) => return Ok(Timestamp((today + shift) * 86_400 + time - offset)),
-            Some((time, None)) => return Ok(Timestamp(clock.local_to_utc((today + shift) * 86_400 + time))),
-            None => {}
+        if let Some((time, offset)) = time {
+            let day = clock.wall_now(offset).div_euclid(86_400) + shift;
+            return Ok(Timestamp(clock.wall_to_utc(day * 86_400 + time, offset)));
         }
     }
     // `just now` too (observed, `dredgrprobefilter` row 62); a text with `ago` is read by
@@ -1821,6 +1819,13 @@ mod tests {
         assert_eq!(west("today"), Some(0));
         assert_eq!(west("Today 19:55"), Some(19 * 3600 + 55 * 60));
         assert_eq!(west("Yesterday 19:55 -05:00"), Some(-86_400 + 19 * 3600 + 55 * 60));
+
+        // 20:00 on the 12th at -05:00 is 01:00 on the 13th at UTC and 09:00 at +08:00; 00:23 on
+        // the 12th at +01:00 is 16:23 on the 11th at -07:00.
+        assert_eq!(west("Today 08:50 +08:00"), Some(19 * 3600 + 50 * 60));
+        assert_eq!(west("Yesterday 22:30+08:00"), Some(9 * 3600 + 1800));
+        assert_eq!(east("today 16:20 -07:00"), Some(20 * 60));
+        assert_eq!(east("Tomorrow 00:20 -07:00"), Some(8 * 3600 + 20 * 60));
 
         assert_eq!(read(evening, 0, "todays"), None);
         assert_eq!(read(evening, 0, "today 25:00"), None);

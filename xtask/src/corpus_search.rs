@@ -373,9 +373,9 @@ fn diff_feed(
     if theirs.len() != ours.len() {
         out.push(format!("Prowlarr {} items, dredgr {}", theirs.len(), ours.len()));
     }
-    let day_shift = crate::compare::day_word_shift(clock, &compiled.definition, [page.body.as_slice()]);
+    let day_shifts = crate::compare::day_shifts(clock, &compiled.definition, [page.body.as_slice()]);
     for (i, (p, d)) in theirs.iter().zip(&ours).enumerate() {
-        for (k, what) in crate::compare::diff_items_day_words(p, d, clock, slack, day_shift) {
+        for (k, what) in crate::compare::diff_items_day_words(p, d, clock, slack, &day_shifts) {
             out.push(format!("item {i}: {k}: {what}"));
         }
     }

@@ -21,10 +21,9 @@
 //! - A space in the format matches exactly one space; any other character must match itself.
 //!   Text left over at the end is an error.
 //! - A date without year, month and day is today; with only some of them, a missing year is the
-//!   current year and a missing month or day is 1. "Today" is the local date, also when the text
-//!   has an offset (observed 2026-11-14 at 19:18 local, `cargo xtask compare`,
-//!   `dredgrprobefilter`: `08:05 +08:00` through `HH:mm zzz` gave the 14th, when it was already
-//!   the 15th at +08:00) and while the UTC date is still another (`cargo xt compare daywords`).
+//!   current year and a missing month or day is 1. "Today" is the date now at the offset the text
+//!   states, else the local date. Prowlarr takes the local date for both (`cargo xt compare
+//!   daywords`, EXPLAINED `stated-zone-day`).
 //! - Without an offset the time is local time in the [`Clock`]'s zone.
 //!
 //! **Probe**: whether Prowlarr parses with `ParseExact`, the invariant culture and no style flags;
@@ -87,6 +86,17 @@ impl fmt::Debug for Clock<'_> {
 impl Clock<'_> {
     pub(crate) fn local_now(&self) -> i64 {
         self.now.0 + i64::from(self.zone.offset_at(self.now.0))
+    }
+
+    /// What a wall clock reads now: at `offset` (seconds east of UTC) when a text states one, else
+    /// in the zone.
+    pub(crate) fn wall_now(&self, offset: Option<i64>) -> i64 {
+        offset.map_or_else(|| self.local_now(), |o| self.now.0 + o)
+    }
+
+    /// The instant at which the wall clock of [`Clock::wall_now`] reads `wall`.
+    pub(crate) fn wall_to_utc(&self, wall: i64, offset: Option<i64>) -> i64 {
+        offset.map_or_else(|| self.local_to_utc(wall), |o| wall - o)
     }
 
     /// The instant at which local wall-clock time reads `local`. In a gap or overlap of the zone
@@ -731,7 +741,7 @@ impl Fields {
 
     fn resolve(&self, clock: &Clock<'_>) -> Option<Timestamp> {
         let offset = self.get(Slot::Offset);
-        let today = Civil::from_secs(clock.local_now());
+        let today = Civil::from_secs(clock.wall_now(offset));
         let (year, month, day) = match (self.get(Slot::Year), self.get(Slot::Month), self.get(Slot::Day)) {
             (None, None, None) => (today.year, i64::from(today.month), i64::from(today.day)),
             (y, None, None) => (y?, 1, 1),
@@ -771,11 +781,7 @@ impl Fields {
         {
             return None;
         }
-        let local = civil.to_secs();
-        Some(Timestamp(match offset {
-            Some(o) => local - o,
-            None => clock.local_to_utc(local),
-        }))
+        Some(Timestamp(clock.wall_to_utc(civil.to_secs(), offset)))
     }
 }
 
@@ -869,24 +875,21 @@ pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError>
         "tomorrow" => Some(1),
         _ => None,
     };
-    let local_now = clock.local_now();
     if let Some(shift) = shift {
-        let day = local_now.div_euclid(86_400) + shift;
+        let day_at = |offset| clock.wall_now(offset).div_euclid(86_400) + shift;
         // A day word alone is that day's midnight, local time (observed 2026-11-14, `cargo xtask
         // corpus`: comicat's `yesterday` was 00:00 the day before; the format reference
         // says the time of day is kept), `today` and `tomorrow` alike (`compare daywords`).
         if rest.is_empty() {
-            return Ok(Timestamp(clock.local_to_utc(day * 86_400)));
+            return Ok(Timestamp(clock.local_to_utc(day_at(None) * 86_400)));
         }
         // A zone after the time is honoured (observed 2026-11-14, `cargo xtask compare`,
         // `dredgrprobefilter`: `Today 22:30 +08:00` was 15:30 local, `today 08:05 -07:00` 16:05),
-        // unlike a zone in a full date below. The day is the local one, not the text's (observed
-        // the same way at 19:18 local, when it was already the next day at +08:00: `Today 22:30
-        // +08:00` was 15:30 local that day). Prowlarr counts from the UTC date (EXPLAINED
-        // `day-words-local-day`).
+        // unlike a zone in a full date below. The day is the one now in that zone, without one the
+        // local day; Prowlarr puts the local time of day on a day counted from the UTC date
+        // (EXPLAINED `stated-zone-day`, `day-words-local-day`).
         return match time_and_offset(rest) {
-            Some((tod, Some(offset))) => Ok(Timestamp(day * 86_400 + tod - offset)),
-            Some((tod, None)) => Ok(Timestamp(clock.local_to_utc(day * 86_400 + tod))),
+            Some((tod, offset)) => Ok(Timestamp(clock.wall_to_utc(day_at(offset) * 86_400 + tod, offset))),
             // Any other text the general reader reads, its zone honoured: the local time of day
             // of that instant, on the word's day; its date is dropped (observed 2026-11-18, `cargo
             // xtask corpus`: `Today 2026-07-15T22:30:05.000000Z` was 00:30:05 local
@@ -896,14 +899,14 @@ pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError>
             None => {
                 let at = parse_loose(rest, clock).map_err(|_| DateError(format!("`{input}`: unreadable time")))?;
                 let tod = (at.0 + i64::from(clock.zone.offset_at(at.0))).rem_euclid(86_400);
-                Ok(Timestamp(clock.local_to_utc(day * 86_400 + tod)))
+                Ok(Timestamp(clock.local_to_utc(day_at(None) * 86_400 + tod)))
             }
         };
     }
     if let Some(wd) = DAYS.iter().position(|d| first == d.to_lowercase() || first == d[..3].to_lowercase())
         && let Some(tod) = time_of_day(rest)
     {
-        let today = local_now.div_euclid(86_400);
+        let today = clock.local_now().div_euclid(86_400);
         let back = (i64::from(weekday(today)) - wd as i64).rem_euclid(7);
         return Ok(Timestamp(clock.local_to_utc((today - back) * 86_400 + tod)));
     }
@@ -977,7 +980,8 @@ pub(crate) fn time_of_day(text: &str) -> Option<i64> {
 /// `+hh`, `+hhmm`, `+hh:mm`), month names (full or three letters, `Sept`), day names (ignored),
 /// the ISO `T`, and up to three numbers. Numbers are read as year-month-day when the first has
 /// four digits, as day and year around a month name, otherwise month first (US order). A missing
-/// year is the current one. **Probe**: Prowlarr's general date reading.
+/// year is the current one, and a time without a date is today, both as the offset has it when
+/// the text states one. **Probe**: Prowlarr's general date reading.
 pub fn parse_loose(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
     loose(input, clock, false)
 }
@@ -1155,9 +1159,7 @@ fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, zones_ignored: bo
         }
         tod = Some(t - h * 3600 + (h % 12 + if pm { 12 } else { 0 }) * 3600);
     }
-    // "Today" is the local date, whatever the offset, as for formats (assumed alike; observed for
-    // `dateparse`, see the module notes).
-    let today = Civil::from_secs(clock.local_now());
+    let today = Civil::from_secs(clock.wall_now(offset));
     let year_of = |(v, n): (i64, usize)| if n <= 2 { two_digit_year(v) } else { v };
     let (year, month, day) = match (month_name, numbers) {
         (Some(m), [d]) => (today.year, i64::from(m), d.0),
@@ -1177,11 +1179,8 @@ fn loose_chars(chars: &[char], input: &str, clock: &Clock<'_>, zones_ignored: bo
     {
         return Err(bad());
     }
-    let local = days_from_civil(year, month as u32, day as u32) * 86_400 + tod.unwrap_or(0);
-    Ok(Timestamp(match offset {
-        Some(o) => local - o,
-        None => clock.local_to_utc(local),
-    }))
+    let wall = days_from_civil(year, month as u32, day as u32) * 86_400 + tod.unwrap_or(0);
+    Ok(Timestamp(clock.wall_to_utc(wall, offset)))
 }
 
 #[cfg(test)]
@@ -1297,13 +1296,38 @@ mod tests {
         }
     }
 
+    /// At 19:18 on 14 November at +01:00 it is 02:18 on the 15th at +08:00; at 00:10 on the 15th
+    /// at +01:00 it is still the 14th at -07:00.
+    #[test]
+    fn a_time_with_a_zone_and_no_date_is_on_that_zones_day() {
+        let format = DateFormat::new("HH:mm zzz").unwrap();
+        let zone = FixedZone(3600);
+        let evening = Clock { now: ts(2026, 11, 14, 18, 18, 0), zone: &zone };
+        let night = Clock { now: ts(2026, 11, 14, 23, 10, 0), zone: &zone };
+        for (clock, text, at) in [
+            (&evening, "02:10 +08:00", ts(2026, 11, 14, 18, 10, 0)),
+            (&evening, "19:10 +01:00", ts(2026, 11, 14, 18, 10, 0)),
+            (&night, "16:05 -07:00", ts(2026, 11, 14, 23, 5, 0)),
+            (&night, "00:05 +01:00", ts(2026, 11, 14, 23, 5, 0)),
+        ] {
+            assert_eq!(format.parse(text, clock), Ok(at), "{text}");
+            assert_eq!(parse_loose(text, clock), Ok(at), "{text}");
+        }
+        assert_eq!(parse_loose("23:05 GMT", &night), Ok(ts(2026, 11, 14, 23, 5, 0)));
+        assert_eq!(parse_loose_local("02:10 +08:00", &evening), Ok(ts(2026, 11, 14, 1, 10, 0)), "zone ignored");
+        assert_eq!(parse_loose("15 Nov 2026 02:10 +08:00", &evening), Ok(ts(2026, 11, 14, 18, 10, 0)));
+        let new_year = Clock { now: ts(2026, 12, 31, 22, 0, 0), zone: &zone };
+        assert_eq!(parse_loose("1 Jan 00:30 +03:00", &new_year), Ok(ts(2026, 12, 31, 21, 30, 0)));
+    }
+
     #[test]
     fn fuzzytime_forms_from_the_reference() {
         let c = clock(&UTC);
         // Midnight, as Prowlarr gives it; the reference keeps the time of day.
         assert_eq!(fuzzytime("Yesterday", &c), Ok(ts(2017, 9, 17, 0, 0, 0)));
         assert_eq!(fuzzytime("Today, 22:30", &c), Ok(ts(2017, 9, 18, 22, 30, 0)));
-        assert_eq!(fuzzytime("Today 22:30 +08:00", &c), Ok(ts(2017, 9, 18, 14, 30, 0)));
+        // At `NOW` it is already the 19th at +08:00.
+        assert_eq!(fuzzytime("Today 22:30 +08:00", &c), Ok(ts(2017, 9, 19, 14, 30, 0)));
         assert_eq!(fuzzytime("today 08:05 -0700", &c), Ok(ts(2017, 9, 18, 15, 5, 0)));
         assert_eq!(fuzzytime("Today 10:30", &c), Ok(ts(2017, 9, 18, 10, 30, 0)));
         assert_eq!(fuzzytime("yesterday at 11:30 pm", &c), Ok(ts(2017, 9, 17, 23, 30, 0)));
