@@ -361,6 +361,7 @@ fn diff_feed(
     o: &Outcome,
     g: &Value,
     compiled: &CompiledDefinition,
+    page: &Page,
     clock: &Clock<'_>,
     slack: i64,
 ) -> Vec<String> {
@@ -372,8 +373,9 @@ fn diff_feed(
     if theirs.len() != ours.len() {
         out.push(format!("Prowlarr {} items, dredgr {}", theirs.len(), ours.len()));
     }
+    let day_shift = crate::compare::day_word_shift(clock, &compiled.definition, [page.body.as_slice()]);
     for (i, (p, d)) in theirs.iter().zip(&ours).enumerate() {
-        for (k, what) in crate::compare::diff_items(p, d, clock, slack) {
+        for (k, what) in crate::compare::diff_items_day_words(p, d, clock, slack, day_shift) {
             out.push(format!("item {i}: {k}: {what}"));
         }
     }
@@ -820,7 +822,7 @@ pub(crate) fn replay_seen(
             // Prowlarr read `now` some time between asking and answering (an ask can wait out
             // its spacing, or a loaded machine), dredgr at the answer.
             let slack = 5 + c["asked"].as_i64().map_or(0, |asked| (case_now - asked).max(0));
-            for d in diff_feed(feed, o, g, compiled, &clock, slack) {
+            for d in diff_feed(feed, o, g, compiled, case_page.as_ref().unwrap_or(&page), &clock, slack) {
                 failures.push(format!("{case}: {d}"));
             }
         }

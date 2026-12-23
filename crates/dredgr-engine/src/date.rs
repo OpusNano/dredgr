@@ -24,8 +24,7 @@
 //!   current year and a missing month or day is 1. "Today" is the local date, also when the text
 //!   has an offset (observed 2026-11-14 at 19:18 local, `cargo xtask compare`,
 //!   `dredgrprobefilter`: `08:05 +08:00` through `HH:mm zzz` gave the 14th, when it was already
-//!   the 15th at +08:00). **Probe**: the local date or the UTC date (they differ only between
-//!   local midnight and 01:00 in the rig's zone).
+//!   the 15th at +08:00) and while the UTC date is still another (`cargo xt compare daywords`).
 //! - Without an offset the time is local time in the [`Clock`]'s zone.
 //!
 //! **Probe**: whether Prowlarr parses with `ParseExact`, the invariant culture and no style flags;
@@ -86,7 +85,7 @@ impl fmt::Debug for Clock<'_> {
 }
 
 impl Clock<'_> {
-    fn local_now(&self) -> i64 {
+    pub(crate) fn local_now(&self) -> i64 {
         self.now.0 + i64::from(self.zone.offset_at(self.now.0))
     }
 
@@ -875,7 +874,7 @@ pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError>
         let day = local_now.div_euclid(86_400) + shift;
         // A day word alone is that day's midnight, local time (observed 2026-11-14, `cargo xtask
         // corpus`: comicat's `yesterday` was 00:00 the day before; the format reference
-        // says the time of day is kept). **Probe**: `today` and `tomorrow` (assumed alike).
+        // says the time of day is kept), `today` and `tomorrow` alike (`compare daywords`).
         if rest.is_empty() {
             return Ok(Timestamp(clock.local_to_utc(day * 86_400)));
         }
@@ -883,7 +882,8 @@ pub fn fuzzytime(input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError>
         // `dredgrprobefilter`: `Today 22:30 +08:00` was 15:30 local, `today 08:05 -07:00` 16:05),
         // unlike a zone in a full date below. The day is the local one, not the text's (observed
         // the same way at 19:18 local, when it was already the next day at +08:00: `Today 22:30
-        // +08:00` was 15:30 local that day). **Probe**: the local day or the UTC day.
+        // +08:00` was 15:30 local that day). Prowlarr counts from the UTC date (EXPLAINED
+        // `day-words-local-day`).
         return match time_and_offset(rest) {
             Some((tod, Some(offset))) => Ok(Timestamp(day * 86_400 + tod - offset)),
             Some((tod, None)) => Ok(Timestamp(clock.local_to_utc(day * 86_400 + tod))),

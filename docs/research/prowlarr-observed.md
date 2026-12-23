@@ -235,7 +235,7 @@ Open questions the probes must answer, collected as the primitives are written (
 | Regex `$` | Before a final `\n` (the .NET rule)? Are field values trimmed before filters so it rarely matters? | .NET rule implemented |
 | Regex replacement | `$12` with fewer than 12 groups, `${name}`, `$+`, unmatched groups | .NET documentation rules implemented |
 | `dateparse` | `ParseExact` with the invariant culture and no style flags (exact spaces, no surrounding whitespace)? Two-digit year window? Day-name check? | Yes to all; years 00-49 are 2000-2049 |
-| Zone-less dates | Read in Prowlarr's host zone or in UTC? Same for "today" when a format has no date | Host zone (the caller's `Clock`); the `date` field's day words count from the UTC date (observed); the `fuzzytime` filter's still from the local date (**Probe**) |
+| Zone-less dates | Read in Prowlarr's host zone or in UTC? Same for "today" when a format has no date | Host zone (the caller's `Clock`); a time without a date is on the local date; the day words of the `date` field and of `fuzzytime` count from the UTC date (both observed, `cargo xt compare daywords`; dredgr counts from the local one, EXPLAINED `day-words-local-day`) |
 | Date filter output | The text `dateparse`/`timeago`/`fuzzytime` leave in a field (seen only if a template copies it) | RFC 1123 in UTC, `+0000` |
 | `timeago` | Unknown words (`Added 2 hours ago`), `a`/`an`, fractions, months and years as calendar steps or fixed lengths | Unknown words fail; `a`/`an` are 1; fractions only below months; calendar steps |
 | `fuzzytime` | Order of attempts; all-digit text; `01-31`; weekday plus time; general date shapes | See `date::fuzzytime` and `date::parse_loose` |
@@ -374,7 +374,7 @@ list above where it was there:
   dropped, units are powers of 1024 (`Gb` too), the result is truncated, unreadable text is 0.
   Counts: the digits of the text, unreadable text 0. Factors: decimal comma allowed, unreadable
   text 0. Dates: all digits are Unix seconds (beyond the year 9999 fails), `yesterday` is local
-  midnight of the day before the UTC date (`today`, `tomorrow` alike; a time of day may follow,
+  midnight of the day before the UTC date (`today`, `tomorrow` alike, also through `fuzzytime`; a time of day may follow,
   `yesterday 10:00`, `today at 23:30`; probed between local and UTC midnight), `Z`/`GMT` are ignored and read as local time, numeric offsets are honoured,
   `07.11.2024` is month first, an empty date fails the search. Relative links resolve against the
   page's URL, not the site link. `peers` is seeders plus leechers; `imdb` is written with 7

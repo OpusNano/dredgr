@@ -2266,3 +2266,10 @@ prowlarr = "its API refuses the year with 400, for every indexer"
 dredgr = "searches without the year"
 reason = "A year that is not a number cannot match any release's year; the search still answers with what the term finds instead of failing."
 compared = "xtask compare_native::replay (DIFFERENT: `modes-d`: Prowlarr's 400 is asserted, dredgr's answer is not compared)"
+
+[[difference]]
+what = "day-words-local-day: `today`, `yesterday` and `tomorrow`, alone or before a time, in a definition's `date` field or through `fuzzytime`, while the local day is not the UTC day"
+prowlarr = "counts from the UTC day and then reads the time as local (verify/golden/.../daywords/daywords.json, `after local midnight`: at 00:10 on 24 December at +0100 `Today 00:05` is 23 December 00:05), though it gives a time without a date the local day"
+dredgr = "counts from the local day, as it reads the time after the word"
+reason = "The day and the time after it belong to one clock. Mixing two dates a release of minutes ago a day old after midnight east of UTC, and a day ahead in the evening west of it, for as many hours a day as the zone is from UTC."
+compared = "xtask compare_daywords::replay::dates_as_prowlarr_but_day_words_from_the_local_day; the corpus and `compare` take a date exactly that day apart, only at such an hour and only where the page, the settings or the definition has a day word; dredgr-engine release::tests::day_words_count_from_the_local_day"

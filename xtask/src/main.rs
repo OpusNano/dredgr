@@ -15,6 +15,7 @@ mod compare_arrversion;
 mod compare_backup;
 mod compare_backuproutes;
 mod compare_barepaths;
+mod compare_daywords;
 mod compare_flare;
 mod compare_grabfail;
 mod compare_imported;
@@ -248,6 +249,7 @@ const COMPARE_TOPICS: &[(&str, Task)] = &[
     ("native", compare_native::run),
     ("jackett", compare_jackett::run),
     ("vip", compare_vip::run),
+    ("daywords", compare_daywords::run),
     ("webhook", compare_webhook::run),
     ("webhookgrab", compare_webhookgrab::run),
 ];

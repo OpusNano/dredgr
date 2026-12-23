@@ -2092,6 +2092,48 @@ fn targets() -> Vec<Target> {
 }
 
 /// A JSON mock site that answers `path` with `body`.
+/// How many days the local day is ahead of the UTC day at `clock`, when the definition or one of
+/// `texts` (what the site answered, the settings) holds a day word; else 0. Prowlarr counts
+/// `today`, `yesterday` and `tomorrow` from the UTC day, dredgr from the local one
+/// (`verify/EXPLAINED.toml`: `day-words-local-day`).
+pub(crate) fn day_word_shift<'a>(
+    clock: &Clock<'_>,
+    definition: &dredgr_engine::definition::Definition,
+    texts: impl IntoIterator<Item = &'a [u8]>,
+) -> i64 {
+    let holds = |text: &[u8]| {
+        ["today", "yesterday", "tomorrow"]
+            .iter()
+            .any(|word| text.windows(word.len()).any(|w| w.eq_ignore_ascii_case(word.as_bytes())))
+    };
+    let local = clock.now.0 + i64::from(clock.zone.offset_at(clock.now.0));
+    let shift = local.div_euclid(86_400) - clock.now.0.div_euclid(86_400);
+    if shift != 0 && (texts.into_iter().any(holds) || holds(format!("{definition:?}").as_bytes())) { shift } else { 0 }
+}
+
+/// [`diff_items`], a date of dredgr's exactly `day_shift` local days after Prowlarr's
+/// ([`day_word_shift`]) being no difference.
+pub(crate) fn diff_items_day_words(
+    p: &Item,
+    d: &Item,
+    clock: &Clock<'_>,
+    slack: i64,
+    day_shift: i64,
+) -> Vec<(String, String)> {
+    let mut out = diff_items(p, d, clock, slack);
+    let wall = |i: &Item| {
+        let t = date::parse_loose(i.get("pubDate")?, clock).ok()?.0;
+        Some(t + i64::from(clock.zone.offset_at(t)))
+    };
+    if day_shift != 0
+        && let (Some(p), Some(d)) = (wall(p), wall(d))
+        && (p + day_shift * 86_400 - d).abs() <= slack
+    {
+        out.retain(|(k, _)| k != "pubDate");
+    }
+    out
+}
+
 fn json_route(path: &str, body: String) -> Value {
     json!({"kind": "json", "total": 0, "routes": [{"path": path, "content_type": "application/json", "body": body}]})
 }
@@ -2468,12 +2510,16 @@ pub fn run() -> bool {
                     }
                     let d_items =
                         dredgr_items(&o.releases, &t.site, t.prowlarr_id, t.compiled.definition.privacy, &zone);
+                    let pages: Vec<Vec<u8>> = responses.iter().map(golden_body_bytes).collect();
+                    let settings = t.settings.iter().map(|(_, v)| v.as_bytes());
+                    let day_shift =
+                        day_word_shift(&clock, &t.compiled.definition, pages.iter().map(Vec::as_slice).chain(settings));
                     for (i, p) in want.iter().enumerate() {
                         let key = |it: &Item| it.get("guid").cloned().unwrap_or_default();
                         let d = d_items.iter().find(|d| key(d) == key(p)).or_else(|| d_items.get(i));
                         let Some(d) = d else { continue };
                         items_compared += 1;
-                        for (k, what) in diff_items(p, d, &clock, 5) {
+                        for (k, what) in diff_items_day_words(p, d, &clock, 5, day_shift) {
                             let e = field_diffs.entry(format!("{}: {k}", t.def_name)).or_insert((0, String::new()));
                             e.0 += 1;
                             if e.1.is_empty() {
@@ -2739,8 +2785,17 @@ mod replay {
                         compiled.definition.privacy,
                         &CentralEurope,
                     );
+                    let settings = g["settings"].as_array().expect("settings").iter();
+                    let day_shift = day_word_shift(
+                        &clock,
+                        &compiled.definition,
+                        responses
+                            .iter()
+                            .map(Vec::as_slice)
+                            .chain(settings.map(|kv| kv[1].as_str().unwrap().as_bytes())),
+                    );
                     for (p, d) in items.iter().zip(&ours) {
-                        for (k, what) in diff_items(p, d, &clock, 5) {
+                        for (k, what) in diff_items_day_words(p, d, &clock, 5, day_shift) {
                             failures.push(format!("{label}: {k}: {what}"));
                         }
                     }

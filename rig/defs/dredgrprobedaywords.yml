@@ -1,0 +1,85 @@
+---
+# Probe for the dredgr rig: which day Prowlarr counts `today` from, and a time without a date,
+# read when its local day and the UTC day differ (`cargo xt compare daywords`). Each row has one
+# value, which gives the row its date: `fz` through `fuzzytime`, `tp` and `dp` through `timeparse`
+# and `dateparse` of a bare time, `tz` through `timeparse` of a time and a zone, `dt` as it is.
+# Served by dredgr-mock; never points at a real site.
+id: dredgrprobedaywords
+name: dredgr probe day words
+description: "Probe for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: private
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probedaywords/
+
+caps:
+  categorymappings:
+    - {id: 1, cat: Movies}
+
+  modes:
+    search: [q]
+
+settings: []
+
+search:
+  paths:
+    - path: api/daywords
+      response:
+        type: json
+
+  inputs:
+    q: "{{ .Keywords }}"
+
+  rows:
+    selector: data
+
+  fields:
+    category:
+      text: 1
+    title:
+      selector: name
+    _id:
+      selector: id
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    details:
+      text: "details.php?id={{ .Result._id }}"
+    _fz:
+      selector: fz
+      optional: true
+      filters:
+        - name: fuzzytime
+    _tp:
+      selector: tp
+      optional: true
+      filters:
+        - name: timeparse
+          args: "HH:mm"
+    _dp:
+      selector: dp
+      optional: true
+      filters:
+        - name: dateparse
+          args: "HH:mm"
+    _tz:
+      selector: tz
+      optional: true
+      filters:
+        - name: timeparse
+          args: "HH:mm zzz"
+    _dt:
+      selector: dt
+      optional: true
+    _d1:
+      text: "{{ if .Result._fz }}{{ .Result._fz }}{{ else }}{{ .Result._dt }}{{ end }}"
+    _d2:
+      text: "{{ if .Result._tp }}{{ .Result._tp }}{{ else }}{{ .Result._d1 }}{{ end }}"
+    _d3:
+      text: "{{ if .Result._dp }}{{ .Result._dp }}{{ else }}{{ .Result._d2 }}{{ end }}"
+    date:
+      text: "{{ if .Result._tz }}{{ .Result._tz }}{{ else }}{{ .Result._d3 }}{{ end }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3

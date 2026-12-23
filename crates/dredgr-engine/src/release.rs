@@ -853,12 +853,13 @@ pub fn parse_factor(text: &str) -> Result<f64, NumberError> {
 ///
 /// - empty text fails (and with it the search);
 /// - all digits are Unix seconds, failing beyond the year 9999 (so milliseconds fail);
-/// - `now`; `today`, `yesterday` and `tomorrow` are midnight, local time;
+/// - `now`; `today`, `yesterday` and `tomorrow` are midnight, local time, of the local day
+///   (Prowlarr: of the UTC day, EXPLAINED `day-words-local-day`);
 /// - text with `ago` is a time-ago text;
 /// - anything else goes through the general reader, where `Z`, `GMT` and `UTC` are ignored (the
 ///   time is read as local time) while a numeric offset such as `+02:00` is honoured.
 ///
-/// **Probe**: `tomorrow`, and every form not in the probe table.
+/// **Probe**: every form not in the probe table.
 pub fn parse_date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, date::DateError> {
     let t = text.trim();
     let fail = || date::DateError(format!("DateTime parsing failed for `{text}`"));
@@ -869,14 +870,12 @@ pub fn parse_date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, date::Date
         const YEAR_10000: i64 = 253_402_300_800;
         return t.parse::<i64>().ok().filter(|&s| s < YEAR_10000).map(Timestamp).ok_or_else(fail);
     }
-    // `today`, `yesterday` and `tomorrow` count from the UTC date of now, and the day is read
-    // in local wall-clock time: at midnight, or at the time of day that follows the word
-    // (`yesterday 10:00`, `today at 23:30`). Observed at 00:23 local time (+0100), while the UTC
-    // date was still the day before: `today` was the UTC date at 00:00 +0100.
+    // A day word is read in local wall-clock time: at midnight, or at the time of day that
+    // follows it (`yesterday 10:00`, `today at 23:30`).
     // ASCII case folding gives what full lower-casing gave: the only non-ASCII characters whose
     // lower case holds an ASCII letter are the Kelvin sign (`k`) and `İ` (`i`), and none of
     // these words holds a `k` or an `i`.
-    let utc_today = clock.now.0.div_euclid(86_400);
+    let today = clock.local_now().div_euclid(86_400);
     for (word, shift) in [("today", 0), ("yesterday", -1), ("tomorrow", 1)] {
         if !t.get(..word.len()).is_some_and(|head| head.eq_ignore_ascii_case(word)) {
             continue;
@@ -900,8 +899,8 @@ pub fn parse_date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, date::Date
             None
         };
         match time {
-            Some((time, Some(offset))) => return Ok(Timestamp((utc_today + shift) * 86_400 + time - offset)),
-            Some((time, None)) => return Ok(Timestamp(clock.local_to_utc((utc_today + shift) * 86_400 + time))),
+            Some((time, Some(offset))) => return Ok(Timestamp((today + shift) * 86_400 + time - offset)),
+            Some((time, None)) => return Ok(Timestamp(clock.local_to_utc((today + shift) * 86_400 + time))),
             None => {}
         }
     }
@@ -1793,21 +1792,38 @@ mod tests {
         assert!(direct > 50_000 && checked > direct, "{direct} of {checked}");
     }
 
-    /// Day words between local midnight and UTC midnight, from Prowlarr's answers at 2026-11-11
-    /// 23:23:07 UTC (00:23 on 2026-11-12 at the rig's +0100): the UTC date is the day counted from.
+    /// The local day differs from the UTC day after local midnight east of UTC, and in the evening
+    /// west of it.
     #[test]
-    fn day_words_count_from_the_utc_date() {
-        let zone = crate::date::FixedZone(3600);
-        let clock = Clock { now: Timestamp(1_794_439_387), zone: &zone };
-        let read = |t: &str| parse_date(t, &clock).map(|t| t.0).ok();
-        assert_eq!(read("today"), Some(1_794_351_600), "Wed, 11 Nov 2026 00:00:00 +0100");
-        assert_eq!(read("yesterday"), Some(1_794_265_200), "Tue, 10 Nov 2026 00:00:00 +0100");
-        assert_eq!(read("tomorrow"), Some(1_794_438_000), "Thu, 12 Nov 2026 00:00:00 +0100");
-        assert_eq!(read("yesterday 10:00"), Some(1_794_301_200), "Tue, 10 Nov 2026 10:00:00 +0100");
-        assert_eq!(read("today at 23:30"), Some(1_794_436_200), "Wed, 11 Nov 2026 23:30:00 +0100");
-        assert_eq!(read("Today 23:30"), Some(1_794_436_200));
-        assert_eq!(read("todays"), None);
-        assert_eq!(read("today 25:00"), None);
+    fn day_words_count_from_the_local_day() {
+        let read = |now: i64, offset: i32, text: &str| {
+            let zone = crate::date::FixedZone(offset);
+            let clock = Clock { now: Timestamp(now), zone: &zone };
+            let of_date = parse_date(text, &clock).map(|t| t.0).ok();
+            assert_eq!(date::fuzzytime(text, &clock).map(|t| t.0).ok(), of_date, "{text}: fuzzytime");
+            of_date
+        };
+        let utc_midnight = |day: i64| day * 86_400;
+        let nov_12 = crate::date::days_from_civil(2026, 11, 12);
+
+        let (east, just_after_midnight) = (3600, utc_midnight(nov_12) - 3600 + 23 * 60);
+        let east = |text: &str| read(just_after_midnight, east, text).map(|t| t + 3600 - utc_midnight(nov_12));
+        assert_eq!(east("today"), Some(0));
+        assert_eq!(east("yesterday"), Some(-86_400));
+        assert_eq!(east("Tomorrow"), Some(86_400));
+        assert_eq!(east("Today 00:05"), Some(5 * 60));
+        assert_eq!(east("yesterday 10:00"), Some(-86_400 + 10 * 3600));
+        assert_eq!(east("today at 23:30"), Some(23 * 3600 + 1800));
+        assert_eq!(east("Today 00:05 +01:00"), Some(5 * 60));
+
+        let (west, evening) = (-5 * 3600, utc_midnight(nov_12) + 5 * 3600 + 20 * 3600);
+        let west = |text: &str| read(evening, west, text).map(|t| t - 5 * 3600 - utc_midnight(nov_12));
+        assert_eq!(west("today"), Some(0));
+        assert_eq!(west("Today 19:55"), Some(19 * 3600 + 55 * 60));
+        assert_eq!(west("Yesterday 19:55 -05:00"), Some(-86_400 + 19 * 3600 + 55 * 60));
+
+        assert_eq!(read(evening, 0, "todays"), None);
+        assert_eq!(read(evening, 0, "today 25:00"), None);
     }
 
     #[test]
