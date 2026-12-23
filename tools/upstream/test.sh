@@ -10,6 +10,7 @@
 #
 #   tools/upstream/test.sh
 set -euo pipefail
+export LC_ALL=C
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 mkdir -p "$root/.scratch"

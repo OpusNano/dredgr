@@ -37,6 +37,7 @@
 #
 # Needs bash, curl, awk, unzip, jq, gh (logged in, or GH_TOKEN set) and cargo.
 set -euo pipefail
+export LC_ALL=C
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 repo=${DREDGR_REPO:-OpusNano/dredgr}
