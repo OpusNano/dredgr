@@ -192,7 +192,7 @@ release github.com/Radarr/Radarr v7.1.2.11103
 release github.com/Sonarr/Sonarr v4.0.20.3014
 release github.com/Whisparr/Whisparr v2.3.0-release.455
 release github.com/mylar3/mylar3 v0.8.3
-release gitlab.com/LazyLibrarian/LazyLibrarian ad3a5eca5c64ba408b8c263c1e33a88a2b3051a7
+release gitlab.com/LazyLibrarian/LazyLibrarian de626a3b3c9afa830663676746a9a64b8f56895b
 watch alpharatio jackett AlphaRatio.cs abf6ce70339e08b3419d0d48efb9e91d44f809b5
 watch alpharatio prowlarr AlphaRatio.cs 710ab7ae090b2bb0a86dde08aa830595b2ea8bcc
 watch anidex prowlarr Anidex.cs e26fa2dbf4b1256400699125f3cb39fa97375c9a
