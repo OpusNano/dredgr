@@ -205,7 +205,7 @@ watch animez prowlarr AnimeZ.cs c512cafb4a78b0a0790bd54a5f3bd39302cbd057
 watch avistaz jackett AvistaZ.cs 238a7199d225c3d24ffe7ba9aa4dcd70f06674c6
 watch avistaz prowlarr AvistaZ.cs fab74b58fae595519409f2f4944afdfc1f32ad8e
 watch avistaz-base jackett Abstract/AvistazTracker.cs 674ebf7c014aaf8b20b8223815cde7c1258b72c0
-watch avistaz-base prowlarr Avistaz d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
+watch avistaz-base prowlarr Avistaz fb285c83317bf9bc8146198ef978080ff6de0190
 watch bakabt jackett BakaBT.cs 4575ff29794159d93406e3ae8a305fe74cae13af
 watch bakabt prowlarr BakaBT.cs bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
 watch beyondhd jackett BeyondHDAPI.cs 4205ce76e1d5d954be0aba4100731841b52ba444
