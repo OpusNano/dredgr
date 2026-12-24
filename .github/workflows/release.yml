@@ -396,7 +396,7 @@ jobs:
       - name: Machine
         run: |
           # GNU tar for the reproducible archives (macOS's own has no --sort).
-          brew install --quiet gnu-tar
+          command -v gtar >/dev/null || brew install --quiet gnu-tar
           # The archives are named after the commit, the same length on every job.
           git config core.abbrev 8
           sw_vers; uname -m; sysctl -n machdep.cpu.brand_string hw.ncpu kern.ipc.somaxconn
