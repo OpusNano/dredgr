@@ -2209,6 +2209,7 @@ mod tests {
         let backups = s.system.data_dir.join(crate::backup::scheduled::FOLDER);
         std::fs::create_dir_all(&backups).expect("backups");
         std::fs::write(backups.join(EVERY_BACKUP), "PK").expect("a backup");
+        s.system.clock.set(crate::backup::scheduled::made_s(EVERY_BACKUP).expect("its time") + 1);
         let site = CaptchaSite::start().await;
         let mut captcha_id = Value::Null;
         for r in ROUTES {
