@@ -315,12 +315,15 @@ async fn refuses_what_the_start_would_refuse() {
     unreadable(stage(Bytes::from_static(b"not a zip"), &b, None, 1, BODY_LIMIT).await, "zip");
     let prowlarr = crate::import::zip::tests::archive(&[("prowlarr.db", &b"x"[..]), ("config.xml", &b"<Config/>"[..])]);
     unreadable(stage(prowlarr.into(), &b, None, 1, BODY_LIMIT).await, "POST /import");
-    // A byte of the store's deflated data changed (the second file: after the manifest's).
+    // A stretch of the store's deflated data changed (the second file: after the manifest's). One
+    // byte is not enough: in a run of equal bytes it can be a deflate match's distance, and another
+    // distance copies the same bytes.
     let mut damaged = z.clone();
     let field = |at: usize, n: usize| z[at..at + n].iter().rev().fold(0usize, |v, &b| v << 8 | usize::from(b));
     let db_header = 30 + field(26, 2) + field(28, 2) + field(18, 4);
     assert_eq!(&z[db_header + 30..db_header + 30 + DB.len()], DB.as_bytes());
-    damaged[db_header + 30 + DB.len() + field(db_header + 18, 4) / 2] ^= 0xff;
+    let middle = db_header + 30 + DB.len() + field(db_header + 18, 4) / 2;
+    damaged[middle..middle + 64].iter_mut().for_each(|b| *b ^= 0xff);
     unreadable(stage(damaged.into(), &b, None, 1, BODY_LIMIT).await, "dredgr.db: ");
     let newer = scratch("refused-newer");
     let p = newer.join(DB);
