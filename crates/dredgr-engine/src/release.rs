@@ -288,8 +288,9 @@ pub struct ReleaseValues {
     pub grabs: Option<u64>,
     pub seeders: Option<u64>,
     pub leechers: Option<u64>,
-    /// The Torznab `peers` value: seeders plus leechers for definitions, as the site states it
-    /// for Generic Torznab (which may give seeders without peers).
+    /// The Torznab `peers` value: as the site states it in a definition's `peers` field (Jackett's,
+    /// which reads it so, leechers next to it or not) and for Generic Torznab (which may give
+    /// seeders without peers), else seeders plus leechers.
     pub peers: Option<u64>,
     pub published: Timestamp,
     pub download_volume_factor: Option<f64>,
@@ -832,6 +833,9 @@ pub fn parse_count(text: &str) -> Result<u64, NumberError> {
 /// (observed, `cargo xtask corpus`: pixelcove's leechers `A generated description, row 3`
 /// gave peers equal to the seeders, where such seeders fail the search). **Probe**: whether
 /// such leechers are 0 or absent (the feed shows only peers); grabs and files.
+///
+/// Jackett reads its definitions' `peers` field the same way (observed with 0.25.407: `1,234` is
+/// 1234, `-4` is 4, `n/a`, 6000000 and 3000000000 are 0, 4999999 is kept).
 pub fn parse_leechers(text: &str) -> u64 {
     parse_count(text).map_or(0, |n| if n >= SEEDERS_CAP { 0 } else { n })
 }

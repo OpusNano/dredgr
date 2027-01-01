@@ -229,6 +229,44 @@ fn rich_requests() {
     assert_eq!(sent[1].url, "https://rich.invalid/api/adult?cat[]=30&q=The+Show+S01E02&imdb=0944947&free=1&adult=1");
 }
 
+/// A `peers` field is the site's own total. The stated ones read as Jackett 0.25.407 reads them;
+/// a row without one falls back to the sum.
+#[test]
+fn stated_peers() {
+    let text = RICH.replace(
+        "    seeders:\n      selector: seeds\n      optional: true\n",
+        "    seeders:\n      selector: seeds\n      optional: true\n    leechers:\n      selector: leeches\n      optional: true\n    peers:\n      selector: peers\n      optional: true\n    description:\n      text: \"{{ .Result.peers }}\"\n",
+    );
+    let def = CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}"));
+    let mut config = Config::new(&def.definition, "https://rich.invalid/");
+    config.set("apikey", "k3y");
+    let read = |counts: &str| {
+        let page = format!(
+            r#"{{"total": 1, "results": [{{"name": "A", "cat": 10, "torrents": [{{"link": "/dl/1", "size": 100, "added": "2024-11-07T10:00:00Z"{counts}}}]}}]}}"#
+        );
+        let outcome =
+            run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(&page)).unwrap();
+        let r = outcome.releases.iter().next().expect("one release");
+        (r.seeders, r.peers(), r.description().unwrap_or("").to_string())
+    };
+    for (counts, seeders, peers, shown) in [
+        (r#", "seeds": 5, "peers": 12"#, Some(5), Some(12), "12"),
+        (r#", "seeds": 5, "leeches": 3, "peers": 12"#, Some(5), Some(12), "12"),
+        (r#", "seeds": 5, "peers": 2"#, Some(5), Some(2), "2"),
+        (r#", "peers": 12"#, None, Some(12), "12"),
+        (r#", "seeds": 5, "peers": "1,234""#, Some(5), Some(1234), "1234"),
+        (r#", "seeds": 5, "peers": "n/a""#, Some(5), Some(0), "0"),
+        (r#", "seeds": 5, "peers": -4"#, Some(5), Some(4), "4"),
+        (r#", "seeds": 5, "peers": 4999999"#, Some(5), Some(4_999_999), "4999999"),
+        (r#", "seeds": 5, "peers": 3000000000"#, Some(5), Some(0), "0"),
+        (r#", "seeds": 5, "leeches": 3"#, Some(5), Some(8), ""),
+        (r#", "seeds": 5, "peers": """#, Some(5), Some(5), ""),
+        ("", None, None, ""),
+    ] {
+        assert_eq!(read(counts), (seeders, peers, shown.to_string()), "{counts}");
+    }
+}
+
 #[test]
 fn rich_rows() {
     let (def, config) = rich();

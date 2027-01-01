@@ -529,6 +529,7 @@ const FIELD_NAMES: &[&str] = &[
     "categorydesc",
     "size",
     "leechers",
+    "peers",
     "seeders",
     "date",
     "files",

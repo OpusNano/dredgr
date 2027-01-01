@@ -496,7 +496,7 @@ enum Shown {
     Size,
     Count,
     Seeders,
-    /// As seeders, but text that is no number reads 0.
+    /// Leechers, and a `peers` field: as seeders, but text that is no number reads 0.
     Leechers,
     Date,
     Factor,
@@ -519,7 +519,7 @@ impl Shown {
             "size" => Shown::Size,
             "grabs" | "files" | "minimumseedtime" => Shown::Count,
             "seeders" => Shown::Seeders,
-            "leechers" => Shown::Leechers,
+            "leechers" | "peers" => Shown::Leechers,
             "date" => Shown::Date,
             "downloadvolumefactor" | "uploadvolumefactor" | "minimumratio" => Shown::Factor,
             "imdbid" => Shown::Id { imdb: true },
@@ -2685,9 +2685,10 @@ impl<'a> SearchRun<'a> {
         r.grabs = count("grabs", present(slot!("grabs")))?;
         r.seeders = count("seeders", present(slot!("seeders")))?.map(|n| if n >= release::SEEDERS_CAP { 0 } else { n });
         r.leechers = present(slot!("leechers")).map(release::parse_leechers);
-        r.peers = match (r.seeders, r.leechers) {
-            (None, None) => None,
-            (s, l) => Some(s.unwrap_or(0) + l.unwrap_or(0)),
+        r.peers = match (get(slot!("peers")), r.seeders, r.leechers) {
+            (Some(stated), ..) => Some(release::parse_leechers(stated)),
+            (None, None, None) => None,
+            (None, s, l) => Some(s.unwrap_or(0) + l.unwrap_or(0)),
         };
         // A date that cannot be read fails the search (observed). **Probe**: a release with no
         // date field, or a null one, is dated now.
@@ -2777,7 +2778,7 @@ impl PageRows {
 }
 
 /// The field names [`SearchRun::release`] reads, as slots of a row's lookup table.
-const RELEASE_FIELDS: usize = 35;
+const RELEASE_FIELDS: usize = 36;
 
 /// Text a release usually holds (title and two links), for reserving a page's buffer at once.
 const TEXT_PER_RELEASE: usize = 192;
@@ -2794,6 +2795,7 @@ const RELEASE_NAMES: [&str; RELEASE_FIELDS] = [
     "grabs",
     "seeders",
     "leechers",
+    "peers",
     "date",
     "downloadvolumefactor",
     "uploadvolumefactor",
