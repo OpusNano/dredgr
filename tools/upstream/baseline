@@ -153,7 +153,6 @@ native jackett HDRTorrent
 native jackett IPTorrents
 native jackett ImmortalSeed
 native jackett Knaben
-native jackett Libble
 native jackett LostFilm
 native jackett MTeamTp
 native jackett Magnetico
@@ -241,7 +240,7 @@ watch iptorrents jackett IPTorrents.cs f32a4fab1bb72d8844694528f3b5661229ae8c7f
 watch iptorrents prowlarr IPTorrents.cs 93865723d91e756ac3877d5cdb3b31c6fef91f69
 watch knaben jackett Knaben.cs e3d845c7e9f2c9e4001f9922af100d5bc60d3055
 watch knaben prowlarr Knaben.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
-watch libble jackett Libble.cs fe8876d21b93dfda84eb12bd24e1c72e56fb8736
+watch libble jackett Libble.cs f7b57f590831575cec7d8da4299bee7e2a54ebcf
 watch libble prowlarr Libble.cs bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
 watch mteamtp jackett MTeamTp.cs 2142f8a41c74ac94864b764c8b9cc11aef23f9d5
 watch mteamtp prowlarr MTeamTp.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
