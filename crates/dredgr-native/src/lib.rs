@@ -598,7 +598,11 @@ static BUILT: &[(&Spec, Duration, Option<Build>)] = &[
         Some(|b, g| Ok(Box::new(GreatPosterWall::new(Kind::GreatPosterWall, b, g)?))),
     ),
     (&redacted::REDACTED.spec, redacted::SPACING, Some(|b, g| Ok(Box::new(Redacted::new(&redacted::REDACTED, b, g)?)))),
-    (&redacted::ORPHEUS.spec, redacted::SPACING, Some(|b, g| Ok(Box::new(Redacted::new(&redacted::ORPHEUS, b, g)?)))),
+    (
+        &redacted::ORPHEUS.spec,
+        redacted::ORPHEUS_SPACING,
+        Some(|b, g| Ok(Box::new(Redacted::new(&redacted::ORPHEUS, b, g)?))),
+    ),
     (&simurg::SPEC, simurg::SPACING, Some(|b, g| Ok(Box::new(simurg::Simurg::new(b, g)?)))),
     (&dicmusic::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(GreatPosterWall::new(Kind::DicMusic, b, g)?)))),
     (&brokenstones::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(GreatPosterWall::new(Kind::BrokenStones, b, g)?)))),

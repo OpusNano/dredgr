@@ -252,8 +252,8 @@ watch nebulance prowlarr Nebulance.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
 watch norbits jackett NorBits.cs be1f04dc66c0c2e934059f84ecb8e0c1729d7d19
 watch norbits prowlarr NorBits.cs 7cb70716d040e1e5d00c060f05adb416805bae62
 watch nzbindex prowlarr NzbIndex.cs 91de7bf49ca2af858bca5c589339221c2736f8f1
-watch orpheus jackett Orpheus.cs 4575ff29794159d93406e3ae8a305fe74cae13af
-watch orpheus prowlarr Orpheus.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
+watch orpheus jackett Orpheus.cs 9a877bfa7bfa42818e2650a72e6925f979a66ca2
+watch orpheus prowlarr Orpheus.cs 0a845e4edd175c71394b5385938980824be17121
 watch pixelhd jackett PixelHD.cs abf6ce70339e08b3419d0d48efb9e91d44f809b5
 watch pixelhd prowlarr PixelHD.cs bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
 watch pretome jackett PreToMe.cs b3191bd10c05a9f959746d0c115a1ccc511dacc8
@@ -263,7 +263,7 @@ watch privatehd prowlarr PrivateHD.cs c512cafb4a78b0a0790bd54a5f3bd39302cbd057
 watch ptp jackett PassThePopcorn.cs 9586e6d3495dc3c353d70a7022f4a60ff3264c47
 watch ptp prowlarr PassThePopcorn d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
 watch redacted jackett Redacted.cs 4575ff29794159d93406e3ae8a305fe74cae13af
-watch redacted prowlarr Redacted.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
+watch redacted prowlarr Redacted.cs 0a845e4edd175c71394b5385938980824be17121
 watch retroflix jackett RetroFlix.cs 57ae39f3e5f1c9f9a8e6b728c6b91b5709c2681e
 watch retroflix prowlarr RetroFlix.cs 3b8f0d5dffdf150ea70ae07db0c80c9fc3bce792
 watch revolutiontt prowlarr RevolutionTT.cs 2f7d821d45926ec7811eb61296772fa224d0968f

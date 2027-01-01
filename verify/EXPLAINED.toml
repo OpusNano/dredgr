@@ -1111,6 +1111,13 @@ reason = "\"Preferred\" is the user asking for a token if possible and the file 
 compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared)"
 
 [[difference]]
+what = "orpheus-spacing: the least time between two requests to Orpheus"
+prowlarr = "3 s in 3.2.1.5871; 10 s since its commit 545806059e, which no release has yet"
+dredgr = "10 s"
+reason = "Both Prowlarr and Jackett (its commit 9a877bfa7b) raised the limit to 10 s within two days of each other; asking faster risks the user's account. A search identical to one answered less than 10 s ago shares its answer."
+compared = "dredgr-native redacted::tests::orpheus_waits_ten_seconds; the recordings compare requests and answers, not their spacing"
+
+[[difference]]
 what = "orpheus-group-time: an Orpheus group of another category than music whose `groupTime` is not seconds (the site's own form) but a date naming its zone (`2026-11-10T12:34:56Z`, `... +05:00`), `Yesterday 12:00`, or a relative time (`yesterday`, `2 hours ago`, `1 hour ago`, `now`)"
 prowlarr = "ignores the zone and reads the time on its own wall clock, dropping the seconds of a `T..Z` time (12:34:00 local for `2026-11-10T12:34:56Z`, 12:34:56 local for `... +05:00`); reads `Yesterday 12:00` as today's 12:00; fails the search on the relative times and backs off; sorts its rows by wall-clock time, so a local 12:34:56 ties a UTC 12:34:56 (verify/golden/.../native/orpheus.json: `nm-time-*`)"
 dredgr = "reads the time in the zone it names (12:34:56 and 07:34:56 UTC), `Yesterday 12:00` as yesterday's, the relative times from the search's clock, and sorts by the instant; a time without a zone is read on the local wall clock as Prowlarr's"

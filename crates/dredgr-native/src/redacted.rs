@@ -106,6 +106,7 @@ pub const ORPHEUS: Site = Site {
             "orpheus-out-of-range",
             "orpheus-token-retry",
             "orpheus-group-time",
+            "orpheus-spacing",
         ],
         ..Spec::DEFAULT
     },
@@ -117,8 +118,12 @@ pub const ORPHEUS: Site = Site {
 
 pub const SITES: &[&Site] = &[&REDACTED, &ORPHEUS];
 
-/// Least time between two requests (Prowlarr's `RateLimit` for both).
+/// Least time between two requests to Redacted (Prowlarr's `RateLimit`).
 pub const SPACING: Duration = Duration::from_secs(3);
+
+/// Least time between two requests to Orpheus (Prowlarr's `RateLimit` since its commit
+/// 545806059e, which 3.2.1.5871 does not have yet: 3 s there; Jackett's too).
+pub const ORPHEUS_SPACING: Duration = Duration::from_secs(10);
 
 /// What the caps offer (Prowlarr's; the site takes no page size).
 const PAGE: u32 = 50;
@@ -790,6 +795,15 @@ mod tests {
         let mut headers = vec![("content-type".to_string(), "application/json".to_string())];
         headers.extend(location.map(|l| ("location".to_string(), l.to_string())));
         Response { status, headers, body: body.as_bytes().to_vec() }
+    }
+
+    /// EXPLAINED `orpheus-spacing`.
+    #[test]
+    fn orpheus_waits_ten_seconds() {
+        let key = [("apikey".to_string(), KEY.to_string())];
+        let spacing = |id, url| crate::Native::new(id, url, &key).expect("valid").spacing();
+        assert_eq!(spacing("orpheus", "https://orpheus.network/"), Duration::from_secs(10));
+        assert_eq!(spacing("redacted", "https://redacted.sh/"), Duration::from_secs(3));
     }
 
     /// What the replays do not send: settings refused, answers whose page fields, groups or
