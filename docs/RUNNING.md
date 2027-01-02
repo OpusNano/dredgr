@@ -94,6 +94,7 @@ Without a log, a bench has no earlier run or Prowlarr column to compare with: ru
 ```
 cargo xtask bench [<scenario>]               # all (about 5 min) or one: a2 a3 b b3 b6 b7 b8 b9 c2 d1 d5 d6 d7 d8 d8t d8v d9 e f2 h1 h1dl public px s tls z
 cargo xtask bench prowlarr|<scenario>-prowlarr   # Prowlarr (not b, d1, s); only after a pin change or a new scenario
+cargo xtask bench public-jackett|public-jackett-nocache   # Jackett, its result cache as shipped or off; as rarely
 cargo xtask baseline [startup]               # Prowlarr and dredgr, about 12 min
 cargo xtask ab A B [b|b3|b6|b7|b8|b9|d1|h1|s|quiet]   # two dredgr binaries, alternating
 cargo xtask bench --ab <rev A> <rev B> [<scenario>] [--rounds N]   # two revisions, whole benches A,B,A,B

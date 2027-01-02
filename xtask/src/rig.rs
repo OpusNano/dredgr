@@ -532,6 +532,16 @@ pub struct Jackett {
     /// The admin API's session cookie (`Jackett=...`): Jackett without an admin password hands
     /// it to whoever asks.
     pub cookie: String,
+    /// Time from process start to the first login.
+    pub ready_after: Duration,
+}
+
+/// Whether Jackett answers a search it has answered before from memory.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ResultCache {
+    /// As Jackett ships: on, for 2,100 s.
+    Shipped,
+    Off,
 }
 
 impl Jackett {
@@ -550,12 +560,18 @@ impl Jackett {
 }
 
 /// Start the pinned Jackett at `port` on a fresh data directory `data` (its config under
-/// `XDG_CONFIG_HOME`): updates off, its result cache off (every search reaches the site, as
-/// Prowlarr's do), local only; then wait until it answers and log in to its admin API. Its own
-/// outside traffic fails inside the namespace. With `proxy` (`127.0.<range>.n`, one of
-/// [`Range::Proxies`]) every request it makes goes through that proxy of the mock's, which
-/// serves the names the mock's sites are at.
-pub fn start_jackett(data: &Path, port: u16, proxy: Option<&str>) -> Jackett {
+/// `XDG_CONFIG_HOME`): updates off, its result cache as `cache` says, local only; then wait until
+/// it answers and log in to its admin API. Its own outside traffic fails inside the namespace.
+/// With `proxy` (`127.0.<range>.n`, one of [`Range::Proxies`]) every request it makes goes through
+/// that proxy of the mock's, which serves the names the mock's sites are at. Each of `definitions`
+/// (a file name, `<id>.yml`, and its text) is loaded instead of Jackett's own of that id.
+pub fn start_jackett(
+    data: &Path,
+    port: u16,
+    proxy: Option<&str>,
+    cache: ResultCache,
+    definitions: &[(String, String)],
+) -> Jackett {
     let version = pin("JACKETT_VERSION");
     let bin = root().join(format!("vendor/jackett/{version}/Jackett/jackett"));
     assert!(bin.exists(), "Jackett {version} is not fetched: run rig/fetch.sh jackett");
@@ -564,7 +580,10 @@ pub fn start_jackett(data: &Path, port: u16, proxy: Option<&str>) -> Jackett {
     std::fs::create_dir_all(&conf).expect("Jackett data dir");
     let seed = format!("{:?}{}{port}", Instant::now(), std::process::id());
     let key: String = dredgr_engine::sha1::sha1(seed.as_bytes())[..16].iter().map(|b| format!("{b:02x}")).collect();
-    let mut config = serde_json::json!({"Port": port, "LocalBindAddress": "127.0.0.1", "AllowExternal": false, "APIKey": key, "AdminPassword": null, "UpdateDisabled": true, "CacheEnabled": false});
+    let mut config = serde_json::json!({"Port": port, "LocalBindAddress": "127.0.0.1", "AllowExternal": false, "APIKey": key, "AdminPassword": null, "UpdateDisabled": true});
+    if cache == ResultCache::Off {
+        config["CacheEnabled"] = serde_json::json!(false);
+    }
     if let Some(host) = proxy {
         assert!(Range::Proxies.contains(host), "{host} is not one of the mock's proxies");
         // Jackett's `ProxyType`: 0 is HTTP (-1 none, 1 SOCKS4, 2 SOCKS5).
@@ -573,6 +592,13 @@ pub fn start_jackett(data: &Path, port: u16, proxy: Option<&str>) -> Jackett {
         config["ProxyPort"] = serde_json::json!(MOCK_PROXY_PORT);
     }
     std::fs::write(conf.join("ServerConfig.json"), config.to_string()).expect("Jackett's config");
+    if !definitions.is_empty() {
+        let dir = data.join("cardigann/definitions");
+        std::fs::create_dir_all(&dir).expect("Jackett's definitions dir");
+        for (name, text) in definitions {
+            std::fs::write(dir.join(name), text).expect("write definition");
+        }
+    }
     let mut cmd = Command::new(bin);
     cmd.env("XDG_CONFIG_HOME", data).args([
         "--NoUpdates",
@@ -581,6 +607,7 @@ pub fn start_jackett(data: &Path, port: u16, proxy: Option<&str>) -> Jackett {
         "--Port",
         &port.to_string(),
     ]);
+    let started = Instant::now();
     let proc = spawn("jackett", &mut cmd, &data.join("jackett.log"));
     // The login page sets the session cookie once the browser shows it keeps cookies.
     let login = format!("http://127.0.0.1:{port}/UI/Login?cookiesChecked=1");
@@ -597,7 +624,7 @@ pub fn start_jackett(data: &Path, port: u16, proxy: Option<&str>) -> Jackett {
             .to_string();
         !cookie.is_empty()
     });
-    Jackett { proc, port, key, cookie }
+    Jackett { proc, port, key, cookie, ready_after: started.elapsed() }
 }
 
 pub fn memory_kb(pid: u32) -> (u64, u64) {

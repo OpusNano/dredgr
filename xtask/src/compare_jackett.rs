@@ -375,7 +375,8 @@ pub fn run() -> bool {
         let data = rig::run_dir().join(format!("jackett-native-{lane}"));
         let t = tracker(r);
         // Names reach the mock through its proxy; the numbered hosts are reached directly.
-        let mut j = rig::start_jackett(&data, 9117 + lane as u16, t.api_host.then_some(crate::compare_legacy::PROXY));
+        let proxy = t.api_host.then_some(crate::compare_legacy::PROXY);
+        let mut j = rig::start_jackett(&data, 9117 + lane as u16, proxy, rig::ResultCache::Off, &[]);
         let rec = record_group(&j, r, t, g, &hosts[&format!("{}/{}", t.name, g.name)], &dir.join(r.tracker));
         j.proc.stop();
         lanes.lock().unwrap().push(lane);

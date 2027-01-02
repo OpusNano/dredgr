@@ -70,7 +70,7 @@ pub fn run(args: &[String]) -> bool {
     }
     let (rev_a, rev_b, rows) = match words[..] {
         [a, b] => (a, b, DEFAULT_ROWS),
-        [a, b, rows] if !rows.contains("prowlarr") && rows != "both" => (a, b, rows),
+        [a, b, rows] if !rows.contains("prowlarr") && !rows.contains("jackett") && rows != "both" => (a, b, rows),
         _ => {
             eprintln!("{usage}");
             return false;

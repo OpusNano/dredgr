@@ -1,8 +1,9 @@
-//! The table printed after a dredgr bench: each row next to the latest Prowlarr value and the
-//! previous dredgr run in the bench log (`rig::bench_log`).
+//! The table printed after a dredgr bench: each row next to the latest Prowlarr value (Jackett's
+//! too, where the log has one) and the previous dredgr run in the bench log (`rig::bench_log`).
 
 use serde_json::Value;
 
+use crate::baseline::{JACKETT, JACKETT_CACHE_OFF};
 use crate::stats::Run;
 
 pub fn load_log(path: &std::path::Path) -> Vec<Value> {
@@ -44,21 +45,30 @@ fn work(r: &crate::stats::Row) -> (String, String, String) {
     (n("answered").to_string(), n("errors").to_string(), format!("{:.0}", n("bytes") as f64 / 1000.0))
 }
 
+/// The Jackett columns of the table: those with a value in the log for a row of this run.
+fn jackett_columns(run: &Run, previous: &[Value]) -> Vec<&'static str> {
+    let measured = |system: &&str| run.rows.iter().any(|r| last(previous, system, &r.id, &r.scenario).is_some());
+    [JACKETT, JACKETT_CACHE_OFF].into_iter().filter(measured).collect()
+}
+
 pub fn print(run: &Run, previous: &[Value]) {
+    let jackett = jackett_columns(run, previous);
+    let heads: String = jackett.iter().map(|name| format!("{name:>19}")).collect();
     eprintln!(
-        "\n{:<5} {:<60} {:>10} {:>14} {:>14} {:>9} {:>7} {:>5} {:>9}  unit",
+        "\n{:<5} {:<60} {:>10}{heads} {:>14} {:>14} {:>9} {:>7} {:>5} {:>9}  unit",
         "id", "scenario", "Prowlarr", "dredgr before", "dredgr now", "p99 now", "ok", "err", "kB"
     );
     for r in &run.rows {
-        let prowlarr = last(previous, "prowlarr", &r.id, &r.scenario).and_then(|v| v["p50"].as_f64());
-        let before = last(previous, "dredgr", &r.id, &r.scenario).and_then(|v| v["p50"].as_f64());
+        let latest = |system: &str| last(previous, system, &r.id, &r.scenario).and_then(|v| v["p50"].as_f64());
+        let (prowlarr, before) = (latest("prowlarr"), latest("dredgr"));
+        let others: String = jackett.iter().map(|name| format!("{:>19}", fmt(latest(name)))).collect();
         let scenario: String = r.scenario.chars().take(60).collect();
         let p99 = if r.n > 1 { fmt(Some(r.p99)) } else { String::new() };
         let busy = r.extra.get("others_cores").and_then(Value::as_f64).filter(|&c| c > crate::stats::OTHERS_WARN_CORES);
         let mark = busy.map(|c| format!("  !! others used {c:.2} cores")).unwrap_or_default();
         let (ok, err, kb) = work(r);
         eprintln!(
-            "{:<5} {:<60} {:>10} {:>14} {:>14} {:>9} {ok:>7} {err:>5} {kb:>9}  {}{mark}",
+            "{:<5} {:<60} {:>10}{others} {:>14} {:>14} {:>9} {ok:>7} {err:>5} {kb:>9}  {}{mark}",
             r.id,
             scenario,
             fmt(prowlarr),

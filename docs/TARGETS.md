@@ -80,6 +80,17 @@ Four runs of one release build (2027-01-02, an x86_64 VM with 8 vCPU, AMD Ryzen 
 by less than 0.5% in the p50 of the three search rows, but gave 334 to 481 ms of CPU time and 31.2 to 32.9 MB
 of peak memory: compare those two over several rounds only.
 
+Jackett runs these rows too, with the same definitions, stand-ins and terms, asked through its `all`
+indexer, in two columns that must not be mixed up (both need `rig/fetch.sh jackett`):
+
+- `cargo xtask bench public-jackett`, "Jackett" in the log and the table: as it ships, with its
+  result cache on. A repeated search is answered from its memory, so `public-repeat` is not the time
+  of a search there.
+- `cargo xtask bench public-jackett-nocache`, "Jackett, cache off": every search reaches the sites.
+
+A run fails when the sites' requests for the repeated term do not fit the cache setting. As with
+Prowlarr, run them again only when Jackett's pin or the scenario changes.
+
 ## What would count as losing
 
 - If Prowlarr's own overhead turns out a small part of what clients see and its connection

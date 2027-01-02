@@ -108,7 +108,25 @@ const BENCH: Profile = BASELINE;
 enum System {
     Prowlarr,
     Dredgr,
+    /// As it ships: a search asked again is answered from its memory.
+    Jackett,
+    JackettCacheOff,
 }
+
+impl System {
+    /// Its name in the bench log and the printed tables.
+    fn name(self) -> &'static str {
+        match self {
+            System::Prowlarr => "prowlarr",
+            System::Dredgr => "dredgr",
+            System::Jackett => JACKETT,
+            System::JackettCacheOff => JACKETT_CACHE_OFF,
+        }
+    }
+}
+
+pub(crate) const JACKETT: &str = "Jackett";
+pub(crate) const JACKETT_CACHE_OFF: &str = "Jackett, cache off";
 
 #[derive(Clone)]
 struct Indexer {
@@ -644,6 +662,9 @@ impl Ctx {
                 let listen = sut.base.trim_start_matches("http://").to_string();
                 let (bin, l) = (b.bin.clone(), log.clone());
                 (sut, Box::new(move || rig::start_dredgr_at(&bin, &config, &l)), log, Some(b.bin.clone()), own, listen)
+            }
+            System::Jackett | System::JackettCacheOff => {
+                unreachable!("only the scenarios of IN_JACKETT run in Jackett")
             }
         };
         let json = indexers[..profile.json].to_vec();
@@ -2163,6 +2184,14 @@ static ALONE: &[Alone] = &[
     Alone { name: "s", run: steady_only, note: S_ALONE, prowlarr: None, ab: Some(S_AB) },
 ];
 
+/// The scenarios of [`ALONE`] that also run in Jackett, with its cache as it ships
+/// (`<name>-jackett`) and off (`<name>-jackett-nocache`).
+const IN_JACKETT: [&str; 1] = ["public"];
+const JACKETT_NOTE: &str =
+    "The pinned Jackett with its result cache as it ships, on: a repeated search measures its memory, not the search.";
+const JACKETT_CACHE_OFF_NOTE: &str =
+    "The pinned Jackett with its result cache switched off, which is not how it ships.";
+
 const A2_ALONE: &str = "A2 and its G row only (`cargo xtask bench {which}`), on a start with 250 JSON and 250 HTML indexers, each of a definition of its own. dredgr's A0-500 and A2 starts reuse the store its first start wrote (nothing written); A0-500-fresh and A2-fresh start on an empty data directory each time (the store created, all 500 rows written).";
 const A3_ALONE: &str = "A0, A1, A3, A3-ping and A3-caps only (`cargo xtask bench {which}`): ten warm starts, then ten with the system's files dropped from the page cache, on the bench's 76 indexers.";
 const B3_ALONE: &str = "B3 and B3-paged only (`cargo xtask bench {which}`), on a start with 30 Generic Torznab indexers of the mock's Torznab site.";
@@ -2214,11 +2243,17 @@ const S_AB_NOTE: &str = "";
 
 /// The scenario `cargo xtask bench <which>` runs alone, and the system it measures.
 fn alone(which: &str) -> Option<(&'static Alone, System)> {
-    let (name, system) = match which.strip_suffix("-prowlarr") {
-        Some(name) => (name, System::Prowlarr),
-        None => (which, System::Dredgr),
+    let (name, system) =
+        [("-prowlarr", System::Prowlarr), ("-jackett", System::Jackett), ("-jackett-nocache", System::JackettCacheOff)]
+            .into_iter()
+            .find_map(|(suffix, system)| which.strip_suffix(suffix).map(|name| (name, system)))
+            .unwrap_or((which, System::Dredgr));
+    let runs_in = |a: &Alone| match system {
+        System::Dredgr => true,
+        System::Prowlarr => a.prowlarr.is_some(),
+        System::Jackett | System::JackettCacheOff => IN_JACKETT.contains(&a.name),
     };
-    ALONE.iter().find(|a| a.name == name && (system == System::Dredgr || a.prowlarr.is_some())).map(|a| (a, system))
+    ALONE.iter().find(|a| a.name == name && runs_in(a)).map(|a| (a, system))
 }
 
 /// Runs `scenario` and prints the time it took, its start included.
@@ -2251,7 +2286,12 @@ fn bench_systems(which: &str) -> Option<&'static [System]> {
         "prowlarr" => Some(&[System::Prowlarr]),
         "both" => Some(&[System::Prowlarr, System::Dredgr]),
         _ => alone(which).map(|(_, system)| -> &'static [System] {
-            if system == System::Dredgr { &[System::Dredgr] } else { &[System::Prowlarr] }
+            match system {
+                System::Dredgr => &[System::Dredgr],
+                System::Prowlarr => &[System::Prowlarr],
+                System::Jackett => &[System::Jackett],
+                System::JackettCacheOff => &[System::JackettCacheOff],
+            }
         }),
     }
 }
@@ -2267,6 +2307,10 @@ fn target_note(which: &str, note: String) -> String {
         ),
         (_, Some((a, System::Prowlarr))) => format!("{note} {}", fill(a.prowlarr.expect("run in Prowlarr"), which, a)),
         (_, Some((a, System::Dredgr))) => format!("{note} {}", fill(a.note, which, a)),
+        (_, Some((a, System::Jackett))) => format!("{note} {} {JACKETT_NOTE}", fill(a.note, which, a)),
+        (_, Some((a, System::JackettCacheOff))) => {
+            format!("{note} {} {JACKETT_CACHE_OFF_NOTE}", fill(a.note, which, a))
+        }
         (_, None) => note,
     }
 }
@@ -2275,17 +2319,20 @@ fn target_note(which: &str, note: String) -> String {
 /// default. Prowlarr's rows change only with its pin or the rig, so it is measured again only when
 /// asked; the summary compares dredgr with the latest Prowlarr rows in the log. `b`: G1 and the B
 /// rows; `d1`: the main start alone; a scenario of [`ALONE`]: that scenario alone, on a start of its
-/// own (in Prowlarr with `-prowlarr` where it is measured there).
+/// own (in Prowlarr with `-prowlarr` where it is measured there, in Jackett with `-jackett` or
+/// `-jackett-nocache` for those of [`IN_JACKETT`]).
 /// BENCH_NO_LOG=1: rows printed, not appended. BENCH_ROWS_OUT=<file>: the rows also written there.
 pub fn bench(which: &str) -> bool {
     let Some(systems) = bench_systems(which) else {
         let names: Vec<&str> = ALONE.iter().map(|a| a.name).collect();
         let prowlarr: Vec<String> =
             ALONE.iter().filter(|a| a.prowlarr.is_some()).map(|a| format!("{}-prowlarr", a.name)).collect();
+        let jackett = IN_JACKETT.map(|name| format!("{name}-jackett, {name}-jackett-nocache"));
         eprintln!(
-            "unknown bench target `{which}`: use dredgr (default), b (dredgr's B rows only), d1 (the main start alone), prowlarr, both, a scenario alone ({}) or one in Prowlarr ({})",
+            "unknown bench target `{which}`: use dredgr (default), b (dredgr's B rows only), d1 (the main start alone), prowlarr, both, a scenario alone ({}), one in Prowlarr ({}) or one in Jackett ({})",
             names.join(", "),
-            prowlarr.join(", ")
+            prowlarr.join(", "),
+            jackett.join(", ")
         );
         return false;
     };
@@ -5881,6 +5928,14 @@ mod tests {
             assert!(bench_systems(which) == Some(systems), "{which}");
             assert_eq!(target_note(which, "N".into()), format!("N{}", note.replace("{which}", which)), "{which}");
         }
+        for (which, system, note) in [
+            ("public-jackett", System::Jackett, JACKETT_NOTE),
+            ("public-jackett-nocache", System::JackettCacheOff, JACKETT_CACHE_OFF_NOTE),
+        ] {
+            assert!(bench_systems(which) == Some(&[system][..]), "{which}");
+            let expected = format!("N {} {note}", PUBLIC_ALONE.replace("{which}", which));
+            assert_eq!(target_note(which, "N".into()), expected, "{which}");
+        }
         for refused in [
             "x",
             "B6",
@@ -5894,6 +5949,12 @@ mod tests {
             "-prowlarr",
             "quiet",
             "b6-dredgr",
+            "b6-jackett",
+            "b6-jackett-nocache",
+            "jackett",
+            "-jackett",
+            "public-nocache",
+            "public-jackett-prowlarr",
             "b6 ",
         ] {
             assert!(bench_systems(refused).is_none(), "{refused}");
@@ -5946,7 +6007,7 @@ mod tests {
                 "{mode}"
             );
         }
-        for refused in ["x", "d6", "c2", "e", "dredgr", "prowlarr", "b3-prowlarr", "B6"] {
+        for refused in ["x", "d6", "c2", "e", "dredgr", "prowlarr", "b3-prowlarr", "B6", "public-jackett"] {
             assert!(ab_part(refused).is_none(), "{refused}");
         }
     }

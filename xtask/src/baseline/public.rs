@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 
 use super::{Build, System, aggregate_releases, api, log_mark, mock_log_since, set_site, sleep_until};
 use crate::http;
+use crate::rig::ResultCache;
 use crate::rig::{self, Sut};
 use crate::stats::{Run, percentile};
 
@@ -41,6 +42,7 @@ const REST: Duration = Duration::from_secs(5);
 const REPEAT_PAUSE: Duration = Duration::from_millis(500);
 const REPEATS: usize = 30;
 const CLIENT_TIMEOUT_S: u64 = 120;
+const JACKETT_PORT: u16 = 9117;
 
 const WARM_UP: &str = "Silent Harbour";
 const REPEATED: &str = "Winter Garden";
@@ -85,14 +87,20 @@ fn definition(n: usize, site: &Site, pinned: &str) -> String {
     pinned.replace(FIXED_ADDRESS, &address(n))
 }
 
-/// Writes the six definitions into `dir`, one `<id>.yml` each.
+/// The six definitions: the file name, `<id>.yml`, and the text of each.
+fn definitions() -> Vec<(String, String)> {
+    let pinned = crate::corpus::sources();
+    let of = |(n, site): (usize, &Site)| {
+        let source = pinned.iter().find(|s| s.id == site.id).unwrap_or_else(|| panic!("no definition {}", site.id));
+        (format!("{}.yml", site.id), definition(n, site, &source.text))
+    };
+    SITES.iter().enumerate().map(of).collect()
+}
+
 fn write_definitions(dir: &Path) {
     std::fs::create_dir_all(dir).expect("definitions dir");
-    let pinned = crate::corpus::sources();
-    for (n, site) in SITES.iter().enumerate() {
-        let source = pinned.iter().find(|s| s.id == site.id).unwrap_or_else(|| panic!("no definition {}", site.id));
-        std::fs::write(dir.join(format!("{}.yml", site.id)), definition(n, site, &source.text))
-            .expect("write definition");
+    for (name, text) in definitions() {
+        std::fs::write(dir.join(name), text).expect("write definition");
     }
 }
 
@@ -104,12 +112,20 @@ struct Started {
     /// The search's address up to its term.
     search: String,
     ids: Ids,
+    /// Reads the releases out of an answer's body, in a shape [`fault_of`] takes.
+    read: fn(&str, &Ids) -> Value,
+}
+
+fn read_json(body: &str, _: &Ids) -> Value {
+    serde_json::from_str(body).unwrap_or_default()
 }
 
 fn start(system: System, build: Option<&Build>) -> Started {
     match system {
         System::Dredgr => start_dredgr(&build.expect("a dredgr build").bin),
         System::Prowlarr => start_prowlarr(),
+        System::Jackett => start_jackett(system, ResultCache::Shipped),
+        System::JackettCacheOff => start_jackett(system, ResultCache::Off),
     }
 }
 
@@ -137,7 +153,7 @@ fn start_dredgr(bin: &Path) -> Started {
     });
     std::fs::write(&config, text.to_string()).expect("write dredgr config");
     let sut = rig::start_dredgr_at(bin, &config, "dredgr-public.log");
-    Started { search: search_address(&sut, "/dredgr/v1/search", &ids), sut, ids }
+    Started { search: search_address(&sut, "/dredgr/v1/search", &ids), sut, ids, read: read_json }
 }
 
 fn start_prowlarr() -> Started {
@@ -165,7 +181,53 @@ fn start_prowlarr() -> Started {
         assert_eq!(r.status, 201, "adding {} failed: {} {:.400}", site.id, r.status, r.body);
         ids.insert(site.id, r.json()["id"].as_u64().expect("indexer id"));
     }
-    Started { search: search_address(&sut, "/api/v1/search", &ids), sut, ids }
+    Started { search: search_address(&sut, "/api/v1/search", &ids), sut, ids, read: read_json }
+}
+
+fn start_jackett(system: System, cache: ResultCache) -> Started {
+    let data = rig::run_dir().join("jackett-public");
+    let jackett = rig::start_jackett(&data, JACKETT_PORT, None, cache, &definitions());
+    for (n, site) in SITES.iter().enumerate() {
+        let path = format!("/api/v2.0/indexers/{}/config", site.id);
+        let mut form = jackett.admin("GET", &path, None).json();
+        let items = form.as_array_mut().unwrap_or_else(|| panic!("{}: no config form from Jackett", site.id));
+        let address_item = items.iter_mut().find(|i| i["id"] == "sitelink").expect("Jackett's item for the address");
+        address_item["value"] = json!(address(n));
+        let r = jackett.admin("POST", &path, Some(&form.to_string()));
+        assert!((200..300).contains(&r.status), "adding {} failed: {} {:.400}", site.id, r.status, r.body);
+    }
+    let sut = Sut {
+        name: system.name(),
+        version: rig::pin("JACKETT_VERSION"),
+        base: jackett.url(""),
+        proc: jackett.proc,
+        key: jackett.key,
+        ready_after: jackett.ready_after,
+    };
+    let search = format!("{}/api/v2.0/indexers/all/results/torznab/api?apikey={}&t=search&q=", sut.base, sut.key);
+    Started { search, sut, ids: SITES.iter().map(|s| s.id).zip(1..).collect(), read: read_feed }
+}
+
+/// The releases of the Torznab feed of Jackett's `all` indexer, which names each one's own indexer
+/// in a `jackettindexer` element.
+fn read_feed(body: &str, ids: &Ids) -> Value {
+    let between = |text: &str, from: &str, to: &str| -> Option<String> {
+        text.split_once(from).and_then(|(_, rest)| rest.split_once(to)).map(|(inner, _)| inner.to_string())
+    };
+    if !body.contains("<channel>") {
+        return Value::Null;
+    }
+    body.split("<item>")
+        .skip(1)
+        .map(|item| {
+            let indexer = between(item, "<jackettindexer id=\"", "\"").unwrap_or_default();
+            json!({
+                "indexerId": ids.get(indexer.as_str()),
+                "guid": between(item, "<guid>", "</guid>"),
+                "title": between(item, "<title>", "</title>"),
+            })
+        })
+        .collect()
 }
 
 fn search_address(sut: &Sut, path: &str, ids: &Ids) -> String {
@@ -210,10 +272,24 @@ fn search(s: &Started, term: &str) -> f64 {
     let r = http::request("GET", &url, &[("X-Api-Key", &s.sut.key)], None, CLIENT_TIMEOUT_S)
         .unwrap_or_else(|e| panic!("{term:?}: {e}"));
     assert_eq!(r.status, 200, "{term:?}: {:.400}", r.body);
-    if let Some(fault) = fault_of(&r.json(), &s.ids, term) {
+    if let Some(fault) = fault_of(&(s.read)(&r.body, &s.ids), &s.ids, term) {
         panic!("{} answered {term:?} wrongly: {fault}", s.sut.name);
     }
     r.total_ms()
+}
+
+/// What is wrong with the sites' requests for a term asked `repeats` times more: with its cache on
+/// Jackett sends none, with it off at least one to each site every time. Anything else means that
+/// Jackett did not take the setting.
+fn cache_fault(cache: ResultCache, log: &[Value], repeats: usize) -> Option<String> {
+    SITES.iter().find_map(|s| {
+        let n = log.iter().filter(|e| e["site"] == s.id).count();
+        let as_set = match cache {
+            ResultCache::Shipped => n == 0,
+            ResultCache::Off => n >= repeats,
+        };
+        (!as_set).then(|| format!("{}: {n} requests for {repeats} repeated searches, its cache {cache:?}", s.id))
+    })
 }
 
 fn requests_per_search(log: &[Value], searches: usize) -> BTreeMap<&'static str, f64> {
@@ -226,15 +302,20 @@ fn requests_per_search(log: &[Value], searches: usize) -> BTreeMap<&'static str,
         .collect()
 }
 
-/// Searches for `terms` in turn, each `pause` after the last answer, and records the row.
-fn row(run: &mut Run, s: &Started, id: &str, scenario: &str, terms: &[&str], pause: Duration) {
+/// Searches for `terms` in turn, each `pause` after the last answer, and records the row. Returns
+/// the sites' requests after the first search.
+fn row(run: &mut Run, s: &Started, id: &str, scenario: &str, terms: &[&str], pause: Duration) -> Vec<Value> {
     std::thread::sleep(REST);
     let mark = log_mark();
     let mut next = Instant::now();
     let mut ms = Vec::with_capacity(terms.len());
+    let mut after_first = mark;
     for term in terms {
         sleep_until(next);
         ms.push(search(s, term));
+        if ms.len() == 1 {
+            after_first = log_mark();
+        }
         next = Instant::now() + pause;
     }
     let requests = requests_per_search(&mock_log_since(mark), terms.len());
@@ -251,7 +332,8 @@ fn row(run: &mut Run, s: &Started, id: &str, scenario: &str, terms: &[&str], pau
         extra["floor_ms"] = json!(SITES.iter().map(|s| s.latency_ms).max());
     }
     run.dist("public", id, scenario, "ms", &ms, extra);
-    eprintln!("       {id} mean {mean} ms, p95 {p95} ms; requests per search: {requests:?}");
+    eprintln!("       {}: {id} mean {mean} ms, p95 {p95} ms; requests per search: {requests:?}", s.sut.name);
+    mock_log_since(after_first)
 }
 
 pub(super) fn run(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
@@ -289,7 +371,7 @@ fn measure(system: System, build: Option<&Build>, date: &str) -> Run {
         &FIRST_ASKED,
         REST,
     );
-    row(
+    let repeated = row(
         &mut run,
         &s,
         "public-repeat",
@@ -297,6 +379,14 @@ fn measure(system: System, build: Option<&Build>, date: &str) -> Run {
         &[REPEATED; REPEATS],
         REPEAT_PAUSE,
     );
+    let cache = match system {
+        System::Jackett => Some(ResultCache::Shipped),
+        System::JackettCacheOff => Some(ResultCache::Off),
+        System::Prowlarr | System::Dredgr => None,
+    };
+    if let Some(fault) = cache.and_then(|c| cache_fault(c, &repeated, REPEATS - 1)) {
+        panic!("{}: {fault}", s.sut.name);
+    }
     row(
         &mut run,
         &s,
@@ -344,6 +434,40 @@ mod tests {
         twice[1] = twice[0].clone();
         assert!(fault(json!(twice), "Glass Mountain").starts_with("thepiratebay: 100 releases, 99 different"));
         assert_eq!(fault(json!({"error": "no"}), "Glass Mountain"), "not a search's answer");
+    }
+
+    #[test]
+    fn jacketts_feed_is_read_as_any_other_answer() {
+        let feed = |rows: &[Value]| -> String {
+            let ids = ids();
+            let item = |r: &Value| {
+                let site = ids.iter().find(|(_, id)| r["indexerId"] == **id).expect("a site").0;
+                let text = |k: &str| r[k].as_str().expect("text").to_string();
+                let (title, guid) = (text("title"), text("guid"));
+                format!(
+                    "<item><title>{title}</title><guid>{guid}</guid><jackettindexer id=\"{site}\">x</jackettindexer></item>"
+                )
+            };
+            format!("<rss><channel><title>all</title>{}</channel></rss>", rows.iter().map(item).collect::<String>())
+        };
+        let whole = whole_answer("Glass Mountain");
+        let fault = |body: &str| fault_of(&read_feed(body, &ids()), &ids(), "Glass Mountain");
+        assert_eq!(fault(&feed(&whole)), None);
+        assert!(fault(&feed(&whole[1..])).expect("a fault").starts_with("thepiratebay: 99 releases"));
+        assert_eq!(fault("<error code=\"100\" />").as_deref(), Some("not a search's answer"));
+    }
+
+    #[test]
+    fn a_cache_setting_not_taken_fails_the_run() {
+        let log = |searches: usize| -> Vec<Value> {
+            (0..searches).flat_map(|_| SITES.iter().map(|s| json!({"site": s.id}))).collect()
+        };
+        assert_eq!(cache_fault(ResultCache::Shipped, &log(0), 29), None);
+        assert_eq!(cache_fault(ResultCache::Off, &log(29), 29), None);
+        assert!(cache_fault(ResultCache::Shipped, &log(1), 29).is_some());
+        assert!(cache_fault(ResultCache::Off, &log(28), 29).is_some());
+        let one_site_silent: Vec<Value> = log(29).into_iter().filter(|e| e["site"] != "yts").collect();
+        assert!(cache_fault(ResultCache::Off, &one_site_silent, 29).expect("a fault").starts_with("yts: 0 requests"));
     }
 
     #[test]
