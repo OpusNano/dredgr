@@ -56,6 +56,10 @@ cached build against itself for the run-to-run spread.
 | F1 | 3 apps asking one indexer for the same feed at once | 1 upstream request; all answered in upstream time + B overhead |
 | F2 | paged search as the apps page it, site returns 150 in one page | 1 upstream request, all 150 on the first page, empty second page |
 | F3 | Sonarr/Radarr end-to-end search and RSS, 20 indexers | reported beside Prowlarr; every answer complete and from the right site |
+| public-first | search of six public definitions at once (`bench public`), each term for the first time, 5 s apart | none yet; floor: the slowest site's 400 ms |
+| public-repeat | same, one term repeated, 0.5 s after the last answer | none yet |
+| public-nopause | same, different terms back to back | none yet |
+| public-cpu, public-mem | CPU time and peak resident memory over the three rows above | reported only; one build's runs differ by up to 44% and 5% |
 | G1 | resident memory idle, 76 indexers, 30 s after setup | ≤ 30 MB |
 | G2 | peak resident memory, whole baseline run | ≤ 120 MB |
 | G3 | binary size, stripped static release | ≤ 20 MB |
@@ -64,6 +68,17 @@ cached build against itself for the run-to-run spread.
 | H1 | download proxy overhead, 50 kB torrent, mock latency 0 | p50 ≤ 2 ms |
 | H1-dl | grab through a definition's `download` block | p50 ≤ 3 ms |
 | I1 | soak with fault mix, every indexer kind | zero panics, same process, every answer as expected; descriptors and threads steady; heap in use within 100 kB per judged hour (at least 512 kB), RssAnon within 2 MB |
+
+The public rows run alone (`cargo xtask bench public`, `public-prowlarr`, `bench --ab <A> <B>
+public`): the pinned definitions of The Pirate Bay, Nyaa.si, YTS, LimeTorrents, World-torrent and
+Internet Archive against stand-ins in the mock that answer after 120, 60, 200, 250, 200 and
+400 ms (assumed latencies, not measured at the sites). Each search asks all six and is timed until
+its whole answer, which must hold every release of every site. The log has each row's mean, p95
+and requests per search at each site. The Pirate Bay and YTS write an `https` address whose host
+setting takes no port, so every system gets a copy of these two with only that address changed.
+Four runs of one release build (2027-01-02, an x86_64 VM with 8 vCPU, AMD Ryzen 9 9955HX) differed
+by less than 0.5% in the p50 of the three search rows, but gave 334 to 481 ms of CPU time and 31.2 to 32.9 MB
+of peak memory: compare those two over several rounds only.
 
 ## What would count as losing
 

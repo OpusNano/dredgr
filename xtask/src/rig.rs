@@ -45,6 +45,7 @@ pub enum Range {
     SyncMore = 24,
     ArrGrabFail = 25,
     SyncBooks = 26,
+    PublicBench = 27,
 }
 
 impl Range {
@@ -610,6 +611,12 @@ pub fn memory_kb(pid: u32) -> (u64, u64) {
             .unwrap_or(0)
     };
     (field("VmRSS:"), field("VmHWM:"))
+}
+
+/// Starts a process's peak resident memory (`memory_kb`) again from what it holds now.
+pub fn forget_peak_memory(pid: u32) {
+    let path = format!("/proc/{pid}/clear_refs");
+    std::fs::write(&path, "5").unwrap_or_else(|e| panic!("{path}: {e}"));
 }
 
 pub fn cpu_ms(pid: u32) -> u64 {

@@ -24,6 +24,8 @@ use crate::http::{self, Reply};
 use crate::rig::{self, Sut};
 use crate::stats::{Run, percentile};
 
+mod public;
+
 /// Prowlarr spaces upstream requests to one host 2 s apart (measured). Scenarios that are not
 /// about that queue leave this much room between two requests to the same indexer.
 const HOST_SPACING: Duration = Duration::from_millis(2100);
@@ -2154,6 +2156,7 @@ static ALONE: &[Alone] = &[
     Alone { name: "f2", run: paging_only, note: F2_ALONE, prowlarr: Some(F2_ALONE), ab: None },
     Alone { name: "h1", run: grab_only, note: H1_ALONE, prowlarr: Some(H1_ALONE), ab: Some(H1_AB) },
     Alone { name: "h1dl", run: grab_dl_only, note: H1DL_ALONE, prowlarr: Some(H1DL_ALONE), ab: None },
+    Alone { name: "public", run: public::run, note: PUBLIC_ALONE, prowlarr: Some(PUBLIC_ALONE), ab: None },
     Alone { name: "px", run: proxy_speed, note: PX_ALONE, prowlarr: Some(PX_ALONE), ab: None },
     Alone { name: "tls", run: tls_speed, note: TLS_ALONE, prowlarr: Some(TLS_ALONE), ab: None },
     Alone { name: "z", run: compressed_speed, note: Z_ALONE, prowlarr: Some(Z_ALONE), ab: None },
@@ -2180,6 +2183,7 @@ const F2_ALONE: &str = "F2 only (`cargo xtask bench {which}`), on a start with t
 const H1_ALONE: &str = "H1 only (`cargo xtask bench {which}`), on a start with the 30 JSON indexers alone.";
 const H1DL_ALONE: &str = "H1-dl and H1-dl-total only (`cargo xtask bench {which}`), on a start with 30 indexers of `dredgrbenchdl` (the bench JSON site, its links through a download block: before POST, the details page, a selector, the file), each grab of a round started 70 ms after the previous.";
 const PX_ALONE: &str = "The proxy rows only (`cargo xtask bench {which}`: B1-px-direct, B1-px-http, B1-px-socks5, the three interleaved in every round), on a start with 90 indexers of the bench JSON site over plain HTTP, 30 straight, 30 through the mock's HTTP proxy and 30 through its SOCKS5 proxy, both asking a user name and password; per-search probe on.";
+const PUBLIC_ALONE: &str = "The public rows only (`cargo xtask bench {which}`), on a start with six pinned public definitions (The Pirate Bay, Nyaa.si, YTS, LimeTorrents, World-torrent, Internet Archive), each against the mock's stand-in for its site, answering after 120, 60, 200, 250, 200 and 400 ms; every search asks all six at once and is timed until its whole answer.";
 const TLS_ALONE: &str = "The TLS rows only (`cargo xtask bench {which}`: B1-tls, B2-tls, B1-tls-resumed, B1-tls-full, C1-tls, C3-tls, C3-tls-idle), on a start with the 30 JSON and 30 HTML indexers, every site over HTTPS on the mock's TLS listener (ECDSA P-256 certificates of the rig CA); per-search probe on.";
 const Z_ALONE: &str = "The compression rows only (`cargo xtask bench {which}`: B1 and B2 with the sites' pages plain, gzip (level 6) and br (quality 5, window 22), the three interleaved in every round; D1-z, a fan-out over sites of the three codings; G2-z), on a start with the 30 JSON and 30 HTML indexers over plain HTTP; per-search probe on in the B rows.";
 const S_ALONE: &str = "B2's steady state only (`cargo xtask bench {which}`): B2 in windows of 500 searches one after another (S_WINDOWS), on a start with the 30 HTML indexers over plain HTTP; per-search probe on.";

@@ -33,6 +33,7 @@
 
 mod encode;
 mod proxy;
+mod public;
 mod sites;
 mod solver;
 mod tls;
@@ -175,6 +176,9 @@ struct SiteConfig {
     /// its cookie (and agent) gets the challenge, whatever its path; the mock's FlareSolverr
     /// (`solver.rs`) gets past it.
     clearance: Option<Clearance>,
+    /// The site is a stand-in for this public site: its pages (`public.rs`) instead of those of
+    /// `kind` and `style`, every other path a 404.
+    public: Option<public::Site>,
 }
 
 /// A challenge in front of a site and the cookie a browser that solved it holds.
@@ -353,6 +357,7 @@ impl Default for SiteConfig {
             tls_as: None,
             close: false,
             clearance: None,
+            public: None,
         }
     }
 }
@@ -791,6 +796,9 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
 /// the `page` parameter (not on the search terms, which the bench makes unique per request).
 /// Downloads and Torznab feeds are built every time (small, or rare in the bench).
 fn page_key(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str) -> Option<String> {
+    if cfg.public.is_some() {
+        return None;
+    }
     let links_absolute = matches!(cfg.style, Style::Unit3d | Style::Avistaz) && cfg.kind == Kind::Json;
     let origin = if links_absolute { origin } else { "" };
     let listing = match cfg.kind {
@@ -816,6 +824,12 @@ fn page_key(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str)
 /// The page a healthy site serves for this request: status, content type and body. `origin` is
 /// the scheme and host the request came to (`https://127.0.2.1:18443`), for absolute links.
 fn site_page(name: &str, cfg: &SiteConfig, origin: &str, rest: &str, query: &str) -> (StatusCode, &'static str, Bytes) {
+    if let Some(site) = cfg.public {
+        return match site.page(rest, query) {
+            Some((content_type, body)) => (StatusCode::OK, content_type, Bytes::from(body)),
+            None => (StatusCode::NOT_FOUND, "text/plain", Bytes::from_static(b"no such page on this site")),
+        };
+    }
     let torrent = |id: Option<u64>| match id {
         Some(id) if id >= 1 && id as usize <= cfg.total => {
             (StatusCode::OK, "application/x-bittorrent", Bytes::from(sites::torrent_file(name, id, cfg.torrent_bytes)))
